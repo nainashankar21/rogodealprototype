@@ -51,7 +51,7 @@ function secondWorkflow() {
 }
 
 function reviewThreeCells() {
-  const cells = screen.getAllByRole("button", { name: "Inspect source value" });
+  const cells = screen.getAllByLabelText("Inspect source value");
   fireEvent.click(cells[0]); fireEvent.click(cells[1]); fireEvent.click(cells[2]);
 }
 
@@ -283,7 +283,7 @@ describe("Deal room prototype rules", () => {
     launch();
     expect(pool()).toHaveTextContent("35 / 50");
     expect(screen.getByRole("table")).toHaveTextContent("2024 First Lien Term Loan");
-    fireEvent.click(screen.getAllByRole("button", { name: "Inspect source value" })[0]);
+    fireEvent.click(screen.getAllByLabelText("Inspect source value")[0]);
     expect(screen.getByText(/Illustrative mock VDR dataset/)).toBeInTheDocument();
   });
 
