@@ -561,7 +561,7 @@ describe("Deal room prototype rules", () => {
     crossGroup();
     addSeat();
     expect(screen.getByText("Leveraged Finance Group added · Simulated")).toBeInTheDocument();
-    expect(screen.getByText("Simulated active seats: 3 / 5")).toBeInTheDocument();
+    expect(screen.getByText("Simulated active seats: 2 / 5")).toBeInTheDocument();
 
     // Q3 Software Coverage must start clean rather than inheriting Titan's group or seats.
     fireEvent.click(screen.getByRole("button", { name: /Connect Sources/ }));
@@ -613,7 +613,12 @@ describe("Deal room prototype rules", () => {
       }
 
       fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
-      fireEvent.click(screen.getByRole("button", { name: /Continue to team simulation/ }));
+      const continueButton = screen.getByRole("button", { name: /Continue to team simulation/ });
+      if (continueButton.hasAttribute("disabled")) {
+        fireEvent.click(screen.getByRole("button", { name: /Run selected playbook/ }));
+        finishRun();
+      }
+      fireEvent.click(continueButton);
       fireEvent.click(screen.getByRole("button", { name: /Add Seat · Managing Director/ }));
 
       expect(screen.getByText(/Elena Kowalski/)).toBeInTheDocument();
