@@ -462,4 +462,38 @@ describe("Deal room prototype rules", () => {
     expect(screen.getByText("Deliverable + per-playbook credit cost")).toBeInTheDocument();
   });
 
+  it("isolates team, adoption, workflow and credit state by role-specific project and restores prior projects", () => {
+    launch();
+    share();
+    crossGroup();
+    addSeat();
+    fireEvent.click(screen.getByRole("button", { name: /View Pricing/ }));
+    expect(triggerValue("Cross-Group Workbook Shares")).toHaveTextContent("2 groups");
+    fireEvent.click(screen.getByRole("button", { name: /Connect Sources/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Private Equity Associate/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
+    expect(pool()).toHaveTextContent("50 / 50");
+    fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 15 cr/ }));
+    finishRun();
+    fireEvent.click(screen.getByRole("button", { name: /Continue to team simulation/ }));
+    expect(screen.getByText("Simulated active seats: 1 / 5")).toBeInTheDocument();
+    expect(screen.queryByText("Leveraged Finance Group")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Loop in Leveraged Finance Group/ }));
+    expect(screen.getByRole("dialog", { name: "Simulate group access" })).toHaveTextContent("Invite Leveraged Finance to Project Harbor");
+    fireEvent.click(screen.getByRole("button", { name: "Simulate group access" }));
+    expect(screen.getByText("Leveraged Finance Group added · Simulated")).toBeInTheDocument();
+    expect(pool()).toHaveTextContent("35 / 50");
+
+    fireEvent.click(screen.getByRole("button", { name: /Connect Sources/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Investment Banking Analyst/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
+    expect(pool()).toHaveTextContent("42 / 50");
+    fireEvent.click(screen.getByRole("button", { name: /Continue to team simulation/ }));
+    expect(screen.getByText("Simulated active seats: 2 / 5")).toBeInTheDocument();
+    expect(screen.getByText("Leveraged Finance Group added · Simulated")).toBeInTheDocument();
+    expect(screen.getByText(/Elena Kowalski/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /View Pricing/ }));
+    expect(triggerValue("Cross-Group Workbook Shares")).toHaveTextContent("2 groups");
+  });
+
 });
