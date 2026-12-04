@@ -114,7 +114,6 @@ describe("Deal room prototype rules", () => {
   });
 
   it("shows the configured CapEx credit cost consistently in Step 2 and Watchtower", () => {
-    render(<DealRoom />);
     fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
     const capexCost = PLAYBOOKS.find((p) => p.id === "capex")!.credits;
     const capexRow = screen.getByLabelText("Custom prompt").parentElement!;
