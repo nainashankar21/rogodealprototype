@@ -338,4 +338,42 @@ describe("Deal room prototype rules", () => {
     expect(screen.getByText(/Select a playbook above to preview/)).toBeInTheDocument();
   });
 
+  it("opens a dedicated Growth Lens with an executive readout, evidence-based stages, and experiment framework", () => {
+    launch();
+    fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
+    expect(screen.getByRole("region", { name: "PM Growth Lens dashboard" })).toBeInTheDocument();
+    expect(screen.getByText("From analyst value to deal-team adoption")).toBeInTheDocument();
+    expect(screen.getByText("Individual activation")).toBeInTheDocument();
+    expect(screen.getByText("Repeat engagement")).toBeInTheDocument();
+    expect(screen.getByText("Team adoption")).toBeInTheDocument();
+    expect(screen.getByText("Cross-group expansion")).toBeInTheDocument();
+    expect(screen.getByText("Commercial expansion")).toBeInTheDocument();
+    expect(screen.getByText("Deliverable-based credit visibility")).toBeInTheDocument();
+    expect(screen.getByText("Expansion opportunities")).toBeInTheDocument();
+    expect(screen.getByText("Not instrumented")).toBeInTheDocument();
+  });
+
+  it("only demonstrates repeat engagement after a completion in a distinct demo session", () => {
+    launch();
+    fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
+    expect(screen.getByText("Not demonstrated")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Start next demo session/ }));
+    fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
+    fireEvent.click(screen.getByRole("button", { name: /Re-run active playbook/ }));
+    finishRun();
+    fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
+    expect(screen.getByText("Demo signal across sessions")).toBeInTheDocument();
+  });
+
+  it("keeps the Growth Lens experiment explicitly proposed and without fabricated results", () => {
+    launch();
+    fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
+    expect(screen.getByText("Proposed · not running")).toBeInTheDocument();
+    expect(screen.getByText(/No experiment results, uplift, statistical significance/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Control" }));
+    expect(screen.getByText("Credit balance only")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Variant" }));
+    expect(screen.getByText("Deliverable + per-playbook credit cost")).toBeInTheDocument();
+  });
+
 });

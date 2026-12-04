@@ -23,7 +23,8 @@ A client-side React prototype exploring role-based deal workflows, financial-dat
 - EV reconciles to synthetic market capitalization plus debt less cash; EV / NTM revenue and Rule of 40 are derived from displayed inputs.
 - Rule of 40 is explicitly defined as LTM revenue growth plus LTM free-cash-flow margin; NTM EBITDA margin is kept separate.
 - CSV comps exports include period labels and synthetic-data classification.
-- Expansion Lens presents a staged activation-to-team-adoption hypothesis and explicitly marks commercial expansion as uninstrumented.
+- Dedicated PM Growth Lens with executive readout, five-stage adoption journey, explicit evidence requirements, proposed event contract, pricing experiment, guardrails, and expansion opportunity bets.
+- Repeat-engagement demo signal distinguishes workflow completions across separate local demo sessions; team activity, cross-group usage, and commercial expansion remain explicitly unverified or uninstrumented.
 - Transparent formula examples and explicit source-unavailable notices.
 - Local project-credit meter and grace-buffer interaction.
 - Simulated team invitations, review events, and expansion signals.

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Check, ChevronRight, Lock, ShieldCheck, X, Plus, FileSpreadsheet, Database, FileText, Loader2, Sparkles } from "lucide-react";
+import { GrowthLens } from "./GrowthLens";
 import {
   SEATS, PLAYBOOKS, COMPS, COMP_COLS, COMP_LABELS, COMPS_VALUATION_DATE, COMPS_NTM_PERIOD, COMPS_LTM_PERIOD, COMPS_DATA_BASIS, compValue, fmt, mean, median, compCitation,
   VDR, VDR_COLS, VDR_LABELS, vdrCitation, CAPEX, type Seat, type PlaybookId, type Citation, type CompCol,
@@ -64,6 +65,8 @@ export function DealRoom() {
   const [shares, setShares] = useState(1);
   const [completedWorkflows, setCompletedWorkflows] = useState(0);
   const [stakeholderApproved, setStakeholderApproved] = useState(false);
+  const [sessionNumber, setSessionNumber] = useState(1);
+  const [workflowSessionIds, setWorkflowSessionIds] = useState<number[]>([]);
 
   const seatInfo = SEATS.find((s) => s.id === seat) ?? SEATS[0];
   const activeSeats = 1 + team.filter((t) => t.on).length;
@@ -94,6 +97,7 @@ export function DealRoom() {
       runInFlight.current = false;
       setRunning(null);
       setCompletedWorkflows((n) => n + 1);
+      setWorkflowSessionIds((ids) => [...ids, sessionNumber]);
       toast.success(graceNeeded > 0 ? `${pb.credits} credits used · ${graceNeeded} from grace buffer` : `${pb.credits} credits deducted from project pool`);
     }, 650));
   }
@@ -129,7 +133,7 @@ export function DealRoom() {
     setStep(0); setPm(false); setRemainingCredits(POOL); setTotalPoolCredits(POOL); setGraceCreditsUsed(0); setPoolDepleted(false);
     setDrawer(false); setSeat("ib"); setConn({ vdr: true, sec: true, xl: true }); setActive(null); setRunning(null);
     setUsage({ comps: 0, vdr: 0, capex: 0 }); setCell(null); setLocked(new Set()); setAuditClicks(0); setOverdraft(true);
-    setTeam([]); setVpOpened(false); setShares(1); setCompletedWorkflows(0); setStakeholderApproved(false);
+    setTeam([]); setVpOpened(false); setShares(1); setCompletedWorkflows(0); setStakeholderApproved(false); setSessionNumber(1); setWorkflowSessionIds([]);
   }
 
   function verifyCell() {
@@ -176,6 +180,7 @@ export function DealRoom() {
       </header>
 
       <main className="mx-auto max-w-[1400px] px-6 py-8">
+        {pm ? <GrowthLens project={seatInfo.project} persona={seatInfo.title} activePlaybook={active} completedWorkflows={completedWorkflows} workflowSessionIds={workflowSessionIds} sessionNumber={sessionNumber} onStartNextSession={() => setSessionNumber((n) => n + 1)} activeSeats={activeSeats} shares={shares} auditClicks={auditClicks} stakeholderApproved={stakeholderApproved} usage={usage} remainingCredits={remainingCredits} totalCredits={totalPoolCredits} /> : <>
         <div role="alert" className="mb-6 rounded-md border border-warning/50 bg-warning/10 px-4 py-3 text-xs leading-relaxed text-foreground"><strong>Illustrative prototype only.</strong> All financial figures, company metrics, contract summaries, credit balances, and user activity are simulated. No source filings, executed agreements, live market data, connected services, billing, access controls, or compliance controls are implemented. Do not rely on outputs for investment, legal, credit, accounting, or client decisions; never enter MNPI or confidential information.</div>
         {step === 0 && (
           <section className="animate-in fade-in duration-300">
@@ -183,7 +188,7 @@ export function DealRoom() {
             <p className="mt-1 text-sm text-muted-foreground">Select a role to preview a tailored workflow in a simulated environment. Production data access requires firm approval.</p>
             <div className="mt-6 grid gap-4 md:grid-cols-3">
               {SEATS.map((s) => (
-                <button key={s.id} onClick={() => { setSeat(s.id); setActive(null); setCell(null); setLocked(new Set()); setCompletedWorkflows(0); setStakeholderApproved(false); }} className={`rounded-lg border bg-card p-5 text-left transition-all hover:shadow-md ${seat === s.id ? "border-primary ring-1 ring-primary" : "border-border"}`}>
+                <button key={s.id} onClick={() => { setSeat(s.id); setActive(null); setCell(null); setLocked(new Set()); setCompletedWorkflows(0); setStakeholderApproved(false); setSessionNumber(1); setWorkflowSessionIds([]); }} className={`rounded-lg border bg-card p-5 text-left transition-all hover:shadow-md ${seat === s.id ? "border-primary ring-1 ring-primary" : "border-border"}`}>
                   <div className="flex items-center justify-between">
                     <span className="font-semibold">{s.title}</span>
                     {seat === s.id && <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-3 w-3" /></span>}
@@ -444,6 +449,7 @@ export function DealRoom() {
             </div>
           </section>
         )}
+        </>
       </main>
 
       <footer className="mx-auto mt-8 max-w-[1400px] border-t border-border px-6 py-5 text-[11px] text-muted-foreground">
