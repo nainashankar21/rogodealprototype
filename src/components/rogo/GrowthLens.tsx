@@ -1,8 +1,11 @@
 import { useMemo, useState } from "react";
+import { PLAYBOOKS } from "./data";
 import { Activity, ArrowRight, Beaker, CircleHelp, Gauge, ShieldAlert, Users } from "lucide-react";
 import type { PlaybookId } from "./data";
 
+type SavedOutput = { runNumber: number; generatedAt: string; snapshotLabel: string; sessionNumber?: number };
 type Props = {
+  savedOutputs: Record<PlaybookId, SavedOutput[]>; onReturnToDealRoom: () => void;
   project: string; persona: string; activePlaybook: PlaybookId | null;
   activeStepIndex: number; onActiveStepChange: (index: number) => void;
   completedWorkflows: number; workflowSessionIds: number[]; sessionNumber: number;
@@ -77,9 +80,35 @@ export function GrowthLens(p: Props) {
         <Metric icon={<Gauge className="h-4 w-4"/>} label="Sessions with completed work" value={String(sessions)} note="Distinct local session IDs with a completed workflow—not customer retention."/>
         <Metric icon={<Users className="h-4 w-4"/>} label="Configured seats" value={String(p.activeSeats)} note="Seat configuration only; teammate usage unverified."/>
       </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border p-3">
-        <div><div className="text-sm font-medium">Illustrate repeat value</div><p className="text-xs text-muted-foreground">Begin a fresh local demo session. Complete a workflow in it to record a second session with completed work.</p>{sessionStarted && <p role="status" className="mt-2 text-xs font-medium text-primary">Session {p.sessionNumber} started. Return to the Deal Room and complete a playbook to record activity in this session.</p>}</div>
-        <button onClick={startSession} className="rounded-md border border-border px-3 py-2 text-xs font-medium hover:bg-muted">Begin session {p.sessionNumber + 1} <ArrowRight className="ml-1 inline h-3 w-3"/></button>
+      <div className="mt-4 rounded-lg border border-border p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><div className="text-sm font-semibold">Illustrate repeat value</div><p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">Return to this deal in a fresh local session, reopen an existing deliverable, and complete a follow-up workflow. Saved outputs remain available in this browser for this demo project.</p></div>
+          {!sessionStarted && <button onClick={startSession} className="rounded-md border border-border px-3 py-2 text-xs font-medium hover:bg-muted">Start return session {p.sessionNumber + 1} <ArrowRight className="ml-1 inline h-3 w-3"/></button>}
+          {sessionStarted && <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">Session {p.sessionNumber} active</span>}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          <div className="rounded-lg border border-border bg-muted/20 p-3">
+            <div className="flex items-center justify-between"><strong className="text-xs">Previous work</strong><span className="text-[10px] text-muted-foreground">Saved to this deal</span></div>
+            {p.savedOutputs && Object.entries(p.savedOutputs).flatMap(([id, runs]) => runs.map((run) => ({ id: id as PlaybookId, ...run }))).length > 0 ? <div className="mt-2 space-y-2">
+              {Object.entries(p.savedOutputs).flatMap(([id, runs]) => runs.map((run) => ({ id: id as PlaybookId, ...run }))).slice(-4).map((run) => <div key={run.id + run.runNumber} className="rounded-md border border-border bg-card p-2"><div className="flex items-center justify-between gap-2"><span className="text-xs font-medium">{PLAYBOOKS.find((pb) => pb.id === run.id)?.label ?? run.id}</span><span className="text-[10px] text-muted-foreground">Session {run.sessionNumber ?? "—"}</span></div><p className="mt-1 text-[10px] text-muted-foreground">Run {run.runNumber} · {new Date(run.generatedAt).toLocaleString()} · {run.snapshotLabel}</p></div>)}
+            </div> : <p className="mt-2 text-xs text-muted-foreground">No saved analysis yet. Complete a playbook in the Deal Room to create the first deal artifact.</p>}
+          </div>
+          <div className="rounded-lg border border-border bg-muted/20 p-3">
+            <strong className="text-xs">Return-session workflow</strong>
+            <ol className="mt-2 space-y-2 text-xs text-muted-foreground">
+              <li>1. Reopen a saved output from the Deal Room without spending credits on a rerun.</li>
+              <li>2. Choose a different playbook for a follow-up analysis.</li>
+              <li>3. Complete it to record successful work in Session {p.sessionNumber}.</li>
+            </ol>
+            {sessionStarted && <button onClick={p.onReturnToDealRoom} className="mt-3 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90">Return to Deal Room <ArrowRight className="ml-1 inline h-3 w-3"/></button>}
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <div className="rounded-md bg-muted/40 p-3"><div className="text-2xl font-semibold tabular-nums">{sessions}</div><div className="text-[11px] text-muted-foreground">Sessions with completed work</div></div>
+          <div className="rounded-md bg-muted/40 p-3"><div className="text-2xl font-semibold tabular-nums">{p.completedWorkflows}</div><div className="text-[11px] text-muted-foreground">Completed workflows</div></div>
+        </div>
+        <p className="mt-2 text-[10px] text-muted-foreground">Local illustrative activity only—not customer retention, production persistence, or validated customer value.</p>
+        {sessionStarted && <p role="status" className="mt-2 text-xs font-medium text-primary">Session {p.sessionNumber} started. Your previous outputs are available above; return to the Deal Room to reopen one and run a follow-up playbook.</p>}
       </div>
     </section>
 
