@@ -12,7 +12,19 @@ const POOL = 100;
 const GRACE_BUFFER = 20;
 const STEPS = ["Connect Sources", "Run Demo Playbook", "Team Simulation"];
 
+type PlaybookRunRecord = { runNumber: number; generatedAt: string; snapshotLabel: string };
+type SavedOutputs = Record<PlaybookId, PlaybookRunRecord[]>;
+
+function readSavedOutputs(projectId: Seat): SavedOutputs {
+  try {
+    const raw = localStorage.getItem(`rogo-demo-results:${projectId}`);
+    if (raw) return { comps: [], vdr: [], capex: [], ...JSON.parse(raw) };
+  } catch { /* Ignore unavailable or malformed local demo storage. */ }
+  return { comps: [], vdr: [], capex: [] };
+}
+
 type ProjectSimulationState = {
+  savedOutputs: SavedOutputs;
   remainingCredits: number;
   totalPoolCredits: number;
   graceCreditsUsed: number;
@@ -38,7 +50,7 @@ type ProjectSimulationState = {
 function emptyProjectState(defaultPlaybook: PlaybookId): ProjectSimulationState {
   return {
     remainingCredits: POOL, totalPoolCredits: POOL, graceCreditsUsed: 0, poolDepleted: false,
-    active: null, selectedPlaybook: defaultPlaybook, completedPlaybooks: new Set(),
+    active: null, selectedPlaybook: defaultPlaybook, completedPlaybooks: new Set(), savedOutputs: { comps: [], vdr: [], capex: [] },
     usage: { comps: 0, vdr: 0, capex: 0 }, cell: null, locked: new Set(), auditClicks: 0,
     overdraft: true, team: [], leveragedFinanceAdded: false, vpOpened: false, shares: 1,
     completedWorkflows: 0, stakeholderApproved: false, sessionNumber: 1, workflowSessionIds: [],
@@ -86,9 +98,13 @@ export function DealRoom() {
   const runTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [drawer, setDrawer] = useState(false);
   const [seat, setSeat] = useState<Seat>("ib");
+  const [savedOutputs, setSavedOutputs] = useState<SavedOutputs>(() => readSavedOutputs("ib"));
   const [active, setActive] = useState<PlaybookId | null>(null);
   const [selectedPlaybook, setSelectedPlaybook] = useState<PlaybookId>("comps");
-  const [completedPlaybooks, setCompletedPlaybooks] = useState<Set<PlaybookId>>(new Set());
+  const [completedPlaybooks, setCompletedPlaybooks] = useState<Set<PlaybookId>>(() => {
+    const outputs = readSavedOutputs("ib");
+    return new Set((Object.keys(outputs) as PlaybookId[]).filter((id) => outputs[id].length > 0));
+  });
   const [running, setRunning] = useState<{ id: PlaybookId; i: number } | null>(null);
   const [usage, setUsage] = useState<Record<PlaybookId, number>>({ comps: 0, vdr: 0, capex: 0 });
   const [cell, setCell] = useState<string | null>(null);
@@ -162,6 +178,10 @@ export function DealRoom() {
       runInFlight.current = false;
       setRunning(null);
       setActive(id);
+      const record: PlaybookRunRecord = { runNumber: (savedOutputs[id]?.length ?? 0) + 1, generatedAt: new Date().toISOString(), snapshotLabel: "Synthetic demo dataset · version 1" };
+      const nextOutputs: SavedOutputs = { ...savedOutputs, [id]: [...(savedOutputs[id] ?? []), record] };
+      setSavedOutputs(nextOutputs);
+      try { localStorage.setItem(`rogo-demo-results:${seat}`, JSON.stringify(nextOutputs)); } catch { /* Results remain available in this project session if storage is unavailable. */ }
       setCompletedPlaybooks((done) => new Set(done).add(id));
       setCompletedWorkflows((n) => n + 1);
       setWorkflowSessionIds((ids) => [...ids, sessionNumber]);
@@ -195,15 +215,16 @@ export function DealRoom() {
 
     projectStates.current[seat] = {
       remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepleted, active, selectedPlaybook,
-      completedPlaybooks: new Set(completedPlaybooks), usage: { ...usage }, cell,
+      completedPlaybooks: new Set(completedPlaybooks), savedOutputs: { ...savedOutputs }, usage: { ...usage }, cell,
       locked: new Set(locked), auditClicks, overdraft, team: team.map((member) => ({ ...member })),
       leveragedFinanceAdded, vpOpened, shares, completedWorkflows, stakeholderApproved,
       sessionNumber, workflowSessionIds: [...workflowSessionIds],
     };
 
-    const next = projectStates.current[nextSeat] ?? emptyProjectState(
-      SEATS.find((item) => item.id === nextSeat)?.playbook ?? SEATS[0].playbook,
-    );
+    const next = projectStates.current[nextSeat] ?? (() => {
+      const outputs = readSavedOutputs(nextSeat);
+      return { ...emptyProjectState(SEATS.find((item) => item.id === nextSeat)?.playbook ?? SEATS[0].playbook), savedOutputs: outputs, completedPlaybooks: new Set((Object.keys(outputs) as PlaybookId[]).filter((id) => outputs[id].length > 0)) };
+    })();
     projectStates.current[nextSeat] = next;
 
     setSeat(nextSeat);
@@ -214,6 +235,9 @@ export function DealRoom() {
     setActive(next.active);
     setSelectedPlaybook(next.selectedPlaybook);
     setCompletedPlaybooks(new Set(next.completedPlaybooks));
+    const nextOutputs = next.savedOutputs ?? readSavedOutputs(nextSeat);
+    setSavedOutputs(nextOutputs);
+    setCompletedPlaybooks(new Set((Object.keys(nextOutputs) as PlaybookId[]).filter((id) => nextOutputs[id].length > 0)));
     setRunning(null);
     setUsage({ ...next.usage });
     setCell(next.cell);
@@ -241,7 +265,9 @@ export function DealRoom() {
     runTimers.current.forEach(clearTimeout); runTimers.current = []; runInFlight.current = false;
     setStep(0); setPm(false); setRemainingCredits(POOL); setTotalPoolCredits(POOL); setGraceCreditsUsed(0); setPoolDepleted(false);
     setDrawer(false); setSeat("ib"); setActive(null); setSelectedPlaybook("comps"); setCompletedPlaybooks(new Set()); setRunning(null);
-    setUsage({ comps: 0, vdr: 0, capex: 0 }); setCell(null); setLocked(new Set()); setAuditClicks(0); setOverdraft(true);
+    setUsage({ comps: 0, vdr: 0, capex: 0 }); setSavedOutputs({ comps: [], vdr: [], capex: [] });
+    (["ib", "pe", "hf"] as Seat[]).forEach((projectId) => { try { localStorage.removeItem(`rogo-demo-results:${projectId}`); } catch { /* Ignore unavailable local storage. */ } });
+    setCell(null); setLocked(new Set()); setAuditClicks(0); setOverdraft(true);
     projectStates.current = {};
     setTeam([]); setGroupInviteOpen(false); setLeveragedFinanceAdded(false); setVpOpened(false); setShares(1); setCompletedWorkflows(0); setStakeholderApproved(false); setSessionNumber(1); setWorkflowSessionIds([]);
   }
@@ -392,6 +418,29 @@ export function DealRoom() {
                 ))}
               </div>
             )}
+
+            <section aria-labelledby="saved-results-heading" className="mt-5 rounded-lg border border-border bg-card p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div><h2 id="saved-results-heading" className="text-sm font-semibold">Project Analysis · Current Results</h2><p className="mt-1 text-xs text-muted-foreground">Saved to this project · opening a result does not use credits</p></div>
+                <span className="rounded-full border border-border bg-muted px-2.5 py-1 text-[11px]] text-muted-foreground">{(Object.values(savedOutputs) as PlaybookRunRecord[][]).filter((runs) => runs.length > 0).length} saved outputs</span>
+              </div>
+              {(Object.keys(savedOutputs) as PlaybookId[]).some((id) => savedOutputs[id].length > 0) ? (
+                <div className="mt-3 grid gap-2 md:grid-cols-3">
+                  {(Object.keys(savedOutputs) as PlaybookId[]).filter((id) => savedOutputs[id].length > 0).map((id) => {
+                    const playbook = PLAYBOOKS.find((item) => item.id === id)!;
+                    const history = savedOutputs[id];
+                    const latest = history[history.length - 1];
+                    return <article key={id} className={`rounded-md border p-3 ${active === id ? "border-primary bg-primary/5" : "border-border"}`}>
+                      <div className="text-sm font-medium">{playbook.label}</div>
+                      <div className="mt-1 text-[11px] text-muted-foreground">Last run · {new Date(latest.generatedAt).toLocaleString()} · {playbook.credits} credits</div>
+                      <div className="mt-2 flex items-center justify-between gap-2"><span className="text-[11px] font-medium text-success">Latest result saved</span><span className="text-[10px] text-muted-foreground">{history.length} run{history.length === 1 ? "" : "s"}</span></div>
+                      <Button size="sm" variant="outline" className="mt-3 w-full" onClick={() => { setSelectedPlaybook(id); setActive(id); setCell(null); }}>Open saved output · No credits</Button>
+                      {history.length > 1 && <details className="mt-2 text-xs"><summary className="cursor-pointer text-muted-foreground">Run History ({history.length})</summary><ol className="mt-2 space-y-1">{history.map((record) => <li key={record.runNumber} className="rounded bg-muted/50 px-2 py-1">Run {record.runNumber} · {new Date(record.generatedAt).toLocaleString()}<div className="text-[10px] text-muted-foreground">{record.snapshotLabel}</div></li>)}</ol></details>}
+                    </article>;
+                  })}
+                </div>
+              ) : <p className="mt-3 rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">No saved outputs yet. Run a playbook to create the first project artifact.</p>}
+            </section>
 
             <div className="mt-5 grid gap-5 lg:grid-cols-[65fr_35fr]">
               <div className="overflow-x-auto rounded-lg border border-border bg-card">
