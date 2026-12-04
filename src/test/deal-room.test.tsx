@@ -28,7 +28,8 @@ function rerun(times = 1) {
 
 function topUp() {
   fireEvent.click(pool());
-  fireEvent.click(screen.getByRole("button", { name: /Simulate 1-Click Deal Pool Top-Up/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Simulate Admin-Approved Pool Expansion/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Simulate admin approval · add 100 credits/ }));
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
 }
 
@@ -133,7 +134,7 @@ describe("Deal room prototype rules", () => {
     expect(pool()).toHaveTextContent("40 / 50");
   });
 
-  it("adds 100 to both balances: 42/50 becomes 142/150", () => {
+  it("requires a simulated admin approval before adding an expanded credit allocation", () => {\n    launch();\n    fireEvent.click(pool());\n    fireEvent.click(screen.getByRole("button", { name: /Simulate Admin-Approved Pool Expansion/ }));\n    expect(pool()).toHaveTextContent("42 / 50");\n    expect(screen.getByText(/project owner or account administrator would review this request/)).toBeInTheDocument();\n    fireEvent.click(screen.getByRole("button", { name: /Simulate admin approval · add 100 credits/ }));\n    expect(pool()).toHaveTextContent("142 / 150");\n  });\n\n  it("adds 100 to both balances: 42/50 becomes 142/150", () => {
     launch();
     topUp();
     expect(pool()).toHaveTextContent("142 / 150");
