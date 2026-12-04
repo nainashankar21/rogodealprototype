@@ -8,7 +8,7 @@ import {
 } from "./data";
 
 const POOL = 50;
-const STEPS = ["Connect Sources", "Run Cited Playbook", "Deal Team Share"];
+const STEPS = ["Connect Sources", "Run Demo Playbook", "Team Simulation"];
 
 function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -338,7 +338,7 @@ export function DealRoom() {
                       {highlight(citation.excerpt, citation.highlight)}
                     </blockquote>
                     <div>
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Formula audit trail</div>
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Illustrative calculation details</div>
                       <div className="mt-1 whitespace-pre-line rounded bg-muted px-3 py-2 font-mono text-xs">{citation.formula}</div>
                     </div>
                     <Button onClick={verifyCell} disabled={!cell || locked.has(cell)}
@@ -473,7 +473,7 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
   ];
   const total = totalPoolCredits + graceCreditsUsed;
   const checks = [
-    { l: "Active Deal Seats", v: `${seats} seats`, ok: seats >= 3, t: "Threshold: ≥3 seats" },
+    { l: "Simulated Active Seats", v: `${seats} seats`, ok: seats >= 3, t: "Demo threshold: ≥3 active seats" },
     { l: "Citation Review Actions", v: `${clicks} actions`, ok: clicks >= 3, t: "Local demo interactions only; not proof of trust" },
     { l: "Cross-Group Workbook Shares", v: `${shares} group${shares > 1 ? "s" : ""}`, ok: shares >= 2, t: shares >= 2 ? "TMT + Leveraged Finance (simulated)" : "Needs ≥2 groups" },
     { l: "Completed Workflows", v: `${completedWorkflows} runs`, ok: completedWorkflows >= 2, t: "Threshold: ≥2 completed demo workflows" },
@@ -493,7 +493,7 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
           {remainingCredits} / {totalPoolCredits} Credits Remaining{graceCreditsUsed > 0 && ` · ${graceCreditsUsed} / 25 Grace Buffer Used`}
         </div>
         {(poolDepleted || remainingCredits === 0) && <Button variant="outline" onClick={topUp} className="mt-3 h-auto w-full whitespace-normal border-grace/40 bg-grace/5 py-2 text-grace">
-          <Plus className="h-4 w-4" />Pool depleted — click to add +100 Deal Pool Credits
+          <Plus className="h-4 w-4" />Demo pool depleted — simulate +100 credits
         </Button>}
         <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-muted">
           {parts.map((p) => <div key={p.l} className={`${p.c} transition-all`} style={{ width: `${(p.v / total) * 100}%` }} />)}
@@ -522,7 +522,7 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
           </div>
           <div className={`mt-4 rounded-lg border p-4 text-sm ${qualified ? "border-success bg-success text-primary-foreground" : "border-border bg-muted/50 text-muted-foreground"}`}>
             {qualified
-              ? <><span className="font-semibold">Enterprise Qualified: </span>Demo expansion signals met — validate with account owner, procurement, security, and real usage data before commercial qualification</>
+              ? <><span className="font-semibold">Demo Signals Met: </span>Demo expansion signals met — validate with account owner, procurement, security, and real usage data before commercial qualification</>
               : "Not yet met — requires 3 seats, 2 groups, and 3 review actions. These are prototype hypotheses, not validated PQL criteria."}
           </div>
         </div>
