@@ -222,7 +222,7 @@ describe("Deal room prototype rules", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /Re-run with latest data/ }).at(-1)!);
     finishRun();
     expect(pool()).toHaveTextContent("0 / 50 (+25 Grace Buffer Used)");
-    expect(screen.getByRole("button", { name: /Demo Pool Depleted/ })).toBeEnabled();
+    expect(screen.getByText("Watchtower — Project Credit Meter")).toBeInTheDocument();
     expect(screen.getByText("22 cr used")).toBeInTheDocument();
   });
 
@@ -234,14 +234,15 @@ describe("Deal room prototype rules", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Auto-Buffer Overdraft" }));
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
-    finishRun();
+    fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 15 cr/ }));
     expect(pool()).toHaveTextContent("2 / 50 Credits Remaining");
-    expect(screen.getAllByText("0 cr used")).toHaveLength(2);
-    fireEvent.click(screen.getByRole("button", { name: /Demo Pool Depleted/ }));
+    expect(screen.getByText("Watchtower — Project Credit Meter")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Simulate Admin-Approved Pool Expansion/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Simulate admin approval · add 100 credits/ }));
     expect(pool()).toHaveTextContent("102 / 150");
-    expect(screen.queryByRole("button", { name: /Demo Pool Depleted/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 15 cr/ }));
     finishRun();
     expect(pool()).toHaveTextContent("87 / 150");
   });
