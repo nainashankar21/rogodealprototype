@@ -8,9 +8,9 @@ export const SEATS: { id: Seat; title: string; focus: string; project: string; p
 
 export type PlaybookId = "comps" | "vdr" | "capex";
 export const PLAYBOOKS: { id: PlaybookId; label: string; credits: number; trace: string[] }[] = [
-  { id: "comps", label: "Build 6-Company Enterprise SaaS Trading Comps Strip (Latest 10-Qs)", credits: 8, trace: ["Parsing 10-Q XBRL tables...", "Normalizing NTM EV/Revenue & Rule of 40...", "Verifying 24 cell-level citations..."] },
-  { id: "vdr", label: "Audit Change-of-Control & Debt Baskets Across 14 VDR Credit Agreements", credits: 15, trace: ["OCR + clause segmentation on 14 VDR documents...", "Extracting §1.01 definitions & §7.03 debt baskets...", "Cross-referencing 20 clause citations..."] },
-  { id: "capex", label: "Compare FY24 vs. FY25 AI R&D CapEx disclosures across peers", credits: 2, trace: ["Pulling FY24 & FY25 10-K cash flow statements...", "Isolating AI infrastructure & capitalized R&D...", "Verifying 12 citations..."] },
+  { id: "comps", label: "Preview 6-Company Enterprise SaaS Trading Comps (Illustrative Data)", credits: 8, trace: ["Loading synthetic comps inputs...", "Calculating illustrative multiples and margins...", "Displaying provenance warnings for demo values..."] },
+  { id: "vdr", label: "Preview Mock Change-of-Control & Debt Basket Review (Illustrative Data)", credits: 15, trace: ["Loading fictional agreement summaries...", "Displaying unverified mock clause and covenant fields...", "Flagging need for full-document legal review..."] },
+  { id: "capex", label: "Compare Illustrative FY24 vs. FY25 CapEx Inputs (Unverified)", credits: 2, trace: ["Loading synthetic FY24 and FY25 inputs...", "Displaying unverified CapEx attribution assumptions...", "Displaying source-unavailable warnings..."] },
 ];
 
 export interface Citation { source: string; excerpt: string; highlight: string; formula: string }
