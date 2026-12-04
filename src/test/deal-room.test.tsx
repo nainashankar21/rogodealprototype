@@ -540,7 +540,7 @@ describe("Deal room prototype rules", () => {
   });
 
   it("requires completed Analyst Lens work before starting a return session and counts only completed sessions", () => {
-    launch();
+    fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
     fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
     const startReturn = screen.getByRole("button", { name: /Start return session 2/ });
     expect(startReturn).toBeDisabled();
@@ -568,7 +568,7 @@ describe("Deal room prototype rules", () => {
     launch();
     fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
     expect(screen.getByText(/Proposal only · not running · no experiment data/)).toBeInTheDocument();
-    expect(screen.getByText("Credit balance only")).toBeInTheDocument();
+    expect(screen.getByText("Credit balance only.")).toBeInTheDocument();
     expect(screen.getByText(/Credit balance plus per-playbook cost beside the expected deliverable/)).toBeInTheDocument();
   });
 
