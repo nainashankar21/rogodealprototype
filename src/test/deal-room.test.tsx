@@ -496,4 +496,54 @@ describe("Deal room prototype rules", () => {
     expect(triggerValue("Cross-Group Workbook Shares")).toHaveTextContent("2 groups");
   });
 
+
+  it("starts the hedge fund project independently and restores its own team state after switching roles", () => {
+    // Build distinct state in Titan before opening the third role.
+    launch();
+    share();
+    crossGroup();
+    addSeat();
+    expect(screen.getByText("Leveraged Finance Group added · Simulated")).toBeInTheDocument();
+    expect(screen.getByText("Simulated active seats: 3 / 5")).toBeInTheDocument();
+
+    // Q3 Software Coverage must start clean rather than inheriting Titan's group or seats.
+    fireEvent.click(screen.getByRole("button", { name: /Connect Sources/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Hedge Fund Analyst/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
+    expect(screen.getByText(/Q3 Software Coverage — Long\/Short/)).toBeInTheDocument();
+    expect(pool()).toHaveTextContent("50 / 50");
+    fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 8 cr/ }));
+    finishRun();
+    share();
+    expect(screen.getByText("Simulated active seats: 1 / 5")).toBeInTheDocument();
+    expect(screen.queryByText("Leveraged Finance Group")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Elena Kowalski/)).not.toBeInTheDocument();
+
+    // Give the hedge fund project its own VP seat, then verify it survives role switching.
+    fireEvent.click(screen.getByRole("button", { name: /Add Seat · Vice President/ }));
+    expect(screen.getByRole("switch", { name: "Priya Raman" })).toBeInTheDocument();
+
+    // Returning to Titan restores Titan's group and team, not the hedge fund VP.
+    fireEvent.click(screen.getByRole("button", { name: /Connect Sources/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Investment Banking Analyst/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
+    expect(pool()).toHaveTextContent("42 / 50");
+    fireEvent.click(screen.getByRole("button", { name: /Continue to team simulation/ }));
+    expect(screen.getByText("Simulated active seats: 3 / 5")).toBeInTheDocument();
+    expect(screen.getByText("Leveraged Finance Group added · Simulated")).toBeInTheDocument();
+    expect(screen.getByText(/Elena Kowalski/)).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "Priya Raman" })).not.toBeInTheDocument();
+
+    // Switching back restores the hedge fund project's own credits and VP seat only.
+    fireEvent.click(screen.getByRole("button", { name: /Connect Sources/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Hedge Fund Analyst/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
+    expect(pool()).toHaveTextContent("42 / 50");
+    fireEvent.click(screen.getByRole("button", { name: /Continue to team simulation/ }));
+    expect(screen.getByText("Simulated active seats: 2 / 5")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Priya Raman" })).toBeInTheDocument();
+    expect(screen.queryByText("Leveraged Finance Group")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Elena Kowalski/)).not.toBeInTheDocument();
+  });
+
 });
