@@ -539,9 +539,18 @@ describe("Deal room prototype rules", () => {
     expect(screen.queryByText("Design rationale inferred from this prototype")).not.toBeInTheDocument();
   });
 
-  it("starts a visibly distinct local session and records repeat value only after a workflow completes", () => {
+  it("requires completed Analyst Lens work before starting a return session and counts only completed sessions", () => {
     launch();
     fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
+    const startReturn = screen.getByRole("button", { name: /Start return session 2/ });
+    expect(startReturn).toBeDisabled();
+    expect(screen.getByText(/Complete at least one playbook in the Analyst Lens during Session 1/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
+    fireEvent.click(screen.getByRole("button", { name: /Run selected playbook/ }));
+    finishRun();
+    fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
+    expect(screen.getByRole("button", { name: /Start return session 2/ })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: /Start return session 2/ }));
     expect(screen.getByRole("status")).toHaveTextContent("Session 2 started");
     expect(screen.getByText(/Demo session 2/)).toBeInTheDocument();
