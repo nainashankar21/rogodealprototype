@@ -11,6 +11,39 @@ import {
 const POOL = 50;
 const STEPS = ["Connect Sources", "Run Demo Playbook", "Team Simulation"];
 
+type ProjectSimulationState = {
+  remainingCredits: number;
+  totalPoolCredits: number;
+  graceCreditsUsed: number;
+  poolDepleted: boolean;
+  active: PlaybookId | null;
+  selectedPlaybook: PlaybookId;
+  completedPlaybooks: Set<PlaybookId>;
+  usage: Record<PlaybookId, number>;
+  cell: string | null;
+  locked: Set<string>;
+  auditClicks: number;
+  overdraft: boolean;
+  team: { name: string; role: string; on: boolean }[];
+  leveragedFinanceAdded: boolean;
+  vpOpened: boolean;
+  shares: number;
+  completedWorkflows: number;
+  stakeholderApproved: boolean;
+  sessionNumber: number;
+  workflowSessionIds: number[];
+};
+
+function emptyProjectState(defaultPlaybook: PlaybookId): ProjectSimulationState {
+  return {
+    remainingCredits: POOL, totalPoolCredits: POOL, graceCreditsUsed: 0, poolDepleted: false,
+    active: null, selectedPlaybook: defaultPlaybook, completedPlaybooks: new Set(),
+    usage: { comps: 0, vdr: 0, capex: 0 }, cell: null, locked: new Set(), auditClicks: 0,
+    overdraft: true, team: [], leveragedFinanceAdded: false, vpOpened: false, shares: 1,
+    completedWorkflows: 0, stakeholderApproved: false, sessionNumber: 1, workflowSessionIds: [],
+  };
+}
+
 function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
@@ -70,6 +103,7 @@ export function DealRoom() {
   const [stakeholderApproved, setStakeholderApproved] = useState(false);
   const [sessionNumber, setSessionNumber] = useState(1);
   const [workflowSessionIds, setWorkflowSessionIds] = useState<number[]>([]);
+  const projectStates = useRef<Partial<Record<Seat, ProjectSimulationState>>>({});
 
   const seatInfo = SEATS.find((s) => s.id === seat) ?? SEATS[0];
   const activeSeats = 1 + team.filter((t) => t.on).length;
@@ -128,6 +162,48 @@ export function DealRoom() {
     return null;
   }, [cell]);
 
+  function selectSeat(nextSeat: Seat) {
+    if (nextSeat === seat || running) return;
+
+    projectStates.current[seat] = {
+      remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepleted, active, selectedPlaybook,
+      completedPlaybooks: new Set(completedPlaybooks), usage: { ...usage }, cell,
+      locked: new Set(locked), auditClicks, overdraft, team: team.map((member) => ({ ...member })),
+      leveragedFinanceAdded, vpOpened, shares, completedWorkflows, stakeholderApproved,
+      sessionNumber, workflowSessionIds: [...workflowSessionIds],
+    };
+
+    const next = projectStates.current[nextSeat] ?? emptyProjectState(
+      SEATS.find((item) => item.id === nextSeat)?.playbook ?? SEATS[0].playbook,
+    );
+    projectStates.current[nextSeat] = next;
+
+    setSeat(nextSeat);
+    setRemainingCredits(next.remainingCredits);
+    setTotalPoolCredits(next.totalPoolCredits);
+    setGraceCreditsUsed(next.graceCreditsUsed);
+    setPoolDepleted(next.poolDepleted);
+    setActive(next.active);
+    setSelectedPlaybook(next.selectedPlaybook);
+    setCompletedPlaybooks(new Set(next.completedPlaybooks));
+    setRunning(null);
+    setUsage({ ...next.usage });
+    setCell(next.cell);
+    setLocked(new Set(next.locked));
+    setAuditClicks(next.auditClicks);
+    setOverdraft(next.overdraft);
+    setTeam(next.team.map((member) => ({ ...member })));
+    setGroupInviteOpen(false);
+    setLeveragedFinanceAdded(next.leveragedFinanceAdded);
+    setVpOpened(next.vpOpened);
+    setShares(next.shares);
+    setCompletedWorkflows(next.completedWorkflows);
+    setStakeholderApproved(next.stakeholderApproved);
+    setSessionNumber(next.sessionNumber);
+    setWorkflowSessionIds([...next.workflowSessionIds]);
+    setDrawer(false);
+  }
+
   const go = (s: number) => {
     setStep(s);
     if (s === 1 && !active) setSelectedPlaybook(seatInfo.playbook);
@@ -138,6 +214,7 @@ export function DealRoom() {
     setStep(0); setPm(false); setRemainingCredits(POOL); setTotalPoolCredits(POOL); setGraceCreditsUsed(0); setPoolDepleted(false);
     setDrawer(false); setSeat("ib"); setActive(null); setSelectedPlaybook("comps"); setCompletedPlaybooks(new Set()); setRunning(null);
     setUsage({ comps: 0, vdr: 0, capex: 0 }); setCell(null); setLocked(new Set()); setAuditClicks(0); setOverdraft(true);
+    projectStates.current = {};
     setTeam([]); setGroupInviteOpen(false); setLeveragedFinanceAdded(false); setVpOpened(false); setShares(1); setCompletedWorkflows(0); setStakeholderApproved(false); setSessionNumber(1); setWorkflowSessionIds([]);
   }
 
@@ -193,7 +270,7 @@ export function DealRoom() {
             <p className="mt-1 text-sm text-muted-foreground">Select a role to preview a tailored workflow in a simulated environment. Production data access requires firm approval.</p>
             <div className="mt-6 grid gap-4 md:grid-cols-3">
               {SEATS.map((s) => (
-                <button key={s.id} onClick={() => { setSeat(s.id); setActive(null); setSelectedPlaybook(s.playbook); setCompletedPlaybooks(new Set()); setCell(null); setLocked(new Set()); setCompletedWorkflows(0); setStakeholderApproved(false); setSessionNumber(1); setWorkflowSessionIds([]); }} className={`rounded-lg border bg-card p-5 text-left transition-all hover:shadow-md ${seat === s.id ? "border-primary ring-1 ring-primary" : "border-border"}`}>
+                <button key={s.id} onClick={() => selectSeat(s.id)} disabled={!!running} className={`rounded-lg border bg-card p-5 text-left transition-all hover:shadow-md ${seat === s.id ? "border-primary ring-1 ring-primary" : "border-border"}`}>
                   <div className="flex items-center justify-between">
                     <span className="font-semibold">{s.title}</span>
                     {seat === s.id && <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-3 w-3" /></span>}
