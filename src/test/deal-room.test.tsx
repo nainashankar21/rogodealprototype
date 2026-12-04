@@ -294,4 +294,12 @@ describe("Deal room prototype rules", () => {
     expect(screen.getByText("Configure your deal workspace")).toBeInTheDocument();
   });
 
+  it("does not run the mock VDR workflow when its demo connector is disabled", () => {
+    fireEvent.click(screen.getByRole("switch", { name: "Virtual Data Room (simulated)" }));
+    fireEvent.click(screen.getByRole("button", { name: /Private Equity Associate/ }));
+    launch();
+    expect(pool()).toHaveTextContent("50 / 50");
+    expect(screen.getByText(/Select a playbook above to preview/)).toBeInTheDocument();
+  });
+
 });
