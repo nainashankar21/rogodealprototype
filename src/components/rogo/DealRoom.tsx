@@ -84,7 +84,7 @@ function downloadDemoCsv(active: PlaybookId | null) {
       : [["Company","FY24 CapEx ($B)","FY25 CapEx ($B)","YoY Change (%)"], ...CAPEX.map((r) => [r.co,r.fy24,r.fy25,((r.fy25/r.fy24-1)*100).toFixed(1)])];
   const csv = rows.map((row) => row.map((value) => JSON.stringify(String(value))).join(",")).join("\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a"); link.href = url; link.download = "rogo-illustrative-demo-export.csv"; link.click(); URL.revokeObjectURL(url);
+  const link = document.createElement("a"); link.href = url; link.download = "rogo-illustrative-demo-export.csv"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function DealRoom() {
