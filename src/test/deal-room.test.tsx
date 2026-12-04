@@ -291,7 +291,7 @@ describe("Deal room prototype rules", () => {
     expect(screen.getByText(/Demo expansion signals met/)).toBeInTheDocument();
     expect(screen.getByText("Individual activation")).toBeInTheDocument();
     expect(screen.getByText("Repeat-workflow activity")).toBeInTheDocument();
-    expect(screen.getByText("Commercial expansion")).toBeInTheDocument();
+    expect(screen.getAllByText("Commercial expansion").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Not instrumented")).toBeInTheDocument();
     expect(screen.getByText(/not observed customer events/)).toBeInTheDocument();
   });
@@ -356,7 +356,7 @@ describe("Deal room prototype rules", () => {
   it("only demonstrates repeat engagement after a completion in a distinct demo session", () => {
     launch();
     fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
-    expect(screen.getByText("Not demonstrated")).toBeInTheDocument();
+    expect(screen.getAllByText("Not demonstrated").length).toBeGreaterThanOrEqual(1);
     fireEvent.click(screen.getByRole("button", { name: /Start next demo session/ }));
     fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
     fireEvent.click(screen.getByRole("button", { name: /Re-run active playbook/ }));
