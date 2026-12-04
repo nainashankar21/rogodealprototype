@@ -17,12 +17,12 @@ export interface Citation { source: string; excerpt: string; highlight: string; 
 
 export interface Comp { name: string; ticker: string; ev: number; rev: number; margin: number; growth: number; filing: string; mcap: number; debt: number; cash: number; fcf: number }
 export const COMPS: Comp[] = [
-  { name: "ServiceNow", ticker: "NOW", ev: 198.4, rev: 13.9, margin: 31.5, growth: 20.4, filing: "Form 10-Q (Filed Oct 2026), Note 6 & MD&A p. 31", mcap: 202.1, debt: 2.3, cash: 6.0, fcf: 32.0 },
-  { name: "Snowflake", ticker: "SNOW", ev: 72.6, rev: 5.2, margin: 12.8, growth: 25.1, filing: "Form 10-Q (Filed Sept 2026), Note 8 & MD&A p. 38", mcap: 74.1, debt: 2.6, cash: 4.1, fcf: 24.6 },
-  { name: "Datadog", ticker: "DDOG", ev: 49.8, rev: 3.9, margin: 26.4, growth: 24.2, filing: "Form 10-Q (Filed Nov 2026), Note 7 & MD&A p. 29", mcap: 52.4, debt: 1.0, cash: 3.6, fcf: 28.3 },
-  { name: "CrowdStrike", ticker: "CRWD", ev: 84.2, rev: 5.6, margin: 29.1, growth: 22.7, filing: "Form 10-Q (Filed Sept 2026), Note 9 & MD&A p. 34", mcap: 86.9, debt: 0.8, cash: 3.5, fcf: 31.2 },
-  { name: "Cloudflare", ticker: "NET", ev: 63.5, rev: 2.6, margin: 21.3, growth: 27.0, filing: "Form 10-Q (Filed Nov 2026), Note 5 & MD&A p. 41", mcap: 63.9, debt: 1.9, cash: 2.3, fcf: 16.8 },
-  { name: "HubSpot", ticker: "HUBS", ev: 33.1, rev: 3.4, margin: 22.6, growth: 18.3, filing: "Form 10-Q (Filed Nov 2026), Note 10 & MD&A p. 27", mcap: 34.8, debt: 0.5, cash: 2.2, fcf: 20.1 },
+  { name: "ServiceNow", ticker: "NOW", ev: 198.4, rev: 13.9, margin: 31.5, growth: 20.4, filing: "Illustrative period — source filing not attached", mcap: 202.1, debt: 2.3, cash: 6.0, fcf: 32.0 },
+  { name: "Snowflake", ticker: "SNOW", ev: 72.6, rev: 5.2, margin: 12.8, growth: 25.1, filing: "Illustrative period — source filing not attached", mcap: 74.1, debt: 2.6, cash: 4.1, fcf: 24.6 },
+  { name: "Datadog", ticker: "DDOG", ev: 49.8, rev: 3.9, margin: 26.4, growth: 24.2, filing: "Illustrative period — source filing not attached", mcap: 52.4, debt: 1.0, cash: 3.6, fcf: 28.3 },
+  { name: "CrowdStrike", ticker: "CRWD", ev: 84.2, rev: 5.6, margin: 29.1, growth: 22.7, filing: "Illustrative period — source filing not attached", mcap: 86.9, debt: 0.8, cash: 3.5, fcf: 31.2 },
+  { name: "Cloudflare", ticker: "NET", ev: 63.5, rev: 2.6, margin: 21.3, growth: 27.0, filing: "Illustrative period — source filing not attached", mcap: 63.9, debt: 1.9, cash: 2.3, fcf: 16.8 },
+  { name: "HubSpot", ticker: "HUBS", ev: 33.1, rev: 3.4, margin: 22.6, growth: 18.3, filing: "Illustrative period — source filing not attached", mcap: 34.8, debt: 0.5, cash: 2.2, fcf: 20.1 },
 ];
 
 export const COMP_COLS = ["ev", "rev", "mult", "margin", "growth", "r40"] as const;
@@ -52,15 +52,22 @@ export function median(xs: number[]) {
 }
 
 export function compCitation(c: Comp, col: CompCol): Citation {
-  const source = `${c.name}${c.ticker === "CRWD" ? " Holdings" : ""}, Inc. — ${c.filing}`;
+  const source = "Illustrative demo dataset — no source filing or market-data extract attached";
   const v = fmt(col, compValue(c, col));
+  const common = "Synthetic demonstration value only; not a verbatim filing excerpt or verified market-data point. Do not use for valuation, investment, diligence, or client decisions.";
   switch (col) {
-    case "ev": return { source, highlight: `$${c.cash.toFixed(1)} billion`, excerpt: `As of the end of the quarter, we had cash, cash equivalents and short-term investments of $${c.cash.toFixed(1)} billion and aggregate principal of senior notes outstanding of $${c.debt.toFixed(1)} billion. Market capitalization reflects shares outstanding per cover page × closing price on Dec 3, 2026.`, formula: `EV ($${c.ev.toFixed(1)}B) = Market Cap ($${c.mcap.toFixed(1)}B) + Total Debt ($${c.debt.toFixed(1)}B) − Cash & ST Inv ($${c.cash.toFixed(1)}B)` };
-    case "rev": return { source: `${source}; FactSet consensus (Dec 3, 2026)`, highlight: `$${c.rev.toFixed(1)}B`, excerpt: `Total revenue for the quarter grew ${c.growth.toFixed(0)}% year-over-year. Next-twelve-months consensus revenue of $${c.rev.toFixed(1)}B is calendarized from FY guidance reiterated in the MD&A outlook section.`, formula: `NTM Rev ($${c.rev.toFixed(1)}B) = Σ consensus revenue, Q4 FY26 → Q3 FY27 (calendarized)` };
-    case "mult": return { source, highlight: `$${c.cash.toFixed(1)} billion`, excerpt: `As of the end of the quarter, we had cash, cash equivalents and short-term investments of $${c.cash.toFixed(1)} billion and aggregate principal of senior notes outstanding of $${c.debt.toFixed(1)} billion. Market capitalization reflects shares outstanding per cover page × closing price on Dec 3, 2026.`, formula: `EV ($${c.ev.toFixed(1)}B) = Market Cap ($${c.mcap.toFixed(1)}B) + Total Debt ($${c.debt.toFixed(1)}B) − Cash & ST Inv ($${c.cash.toFixed(1)}B)\nEV / NTM Rev (${v}) = $${c.ev.toFixed(1)}B ÷ $${c.rev.toFixed(1)}B` };
-    case "margin": return { source, highlight: `${c.margin.toFixed(1)}%`, excerpt: `Non-GAAP operating income excludes stock-based compensation, amortization of acquired intangibles and acquisition-related expenses. NTM adjusted EBITDA margin of ${c.margin.toFixed(1)}% reflects D&A add-back per Note on Property & Equipment.`, formula: `NTM EBITDA Margin = NTM Adj. EBITDA ($${(c.rev * c.margin / 100).toFixed(2)}B) ÷ NTM Rev ($${c.rev.toFixed(1)}B)` };
-    case "growth": return { source, highlight: `${c.growth.toFixed(1)}%`, excerpt: `Revenue increased ${c.growth.toFixed(1)}% compared to the same period in the prior fiscal year, driven primarily by subscription revenue from new and existing customers.`, formula: `YoY Growth = (Q Rev FY26 ÷ Q Rev FY25) − 1 = ${c.growth.toFixed(1)}%` };
-    case "r40": return { source, highlight: `${c.fcf.toFixed(1)}%`, excerpt: `Free cash flow margin of ${c.fcf.toFixed(1)}% (net cash from operating activities less purchases of property and equipment and capitalized internal-use software).`, formula: `Rule of 40 (${v}) = YoY Rev Growth (${c.growth.toFixed(1)}%) + FCF Margin (${c.fcf.toFixed(1)}%)` };
+    case "ev":
+      return { source, highlight: v, excerpt: common, formula: `Illustrative EV = Market Capitalization ($${c.mcap.toFixed(1)}B) + Debt ($${c.debt.toFixed(1)}B) − Cash & Short-Term Investments ($${c.cash.toFixed(1)}B) = $${c.ev.toFixed(1)}B` };
+    case "rev":
+      return { source, highlight: v, excerpt: common + " NTM revenue is a synthetic input; no consensus provider feed is connected.", formula: `Illustrative NTM revenue input = $${c.rev.toFixed(1)}B (unverified)` };
+    case "mult":
+      return { source, highlight: v, excerpt: common, formula: `Illustrative EV ($${c.ev.toFixed(1)}B) ÷ illustrative NTM revenue ($${c.rev.toFixed(1)}B) = ${v}` };
+    case "margin":
+      return { source, highlight: v, excerpt: common + " No EBITDA bridge or consensus estimate is attached.", formula: `Illustrative NTM EBITDA margin input = ${v} (unverified)` };
+    case "growth":
+      return { source, highlight: v, excerpt: common + " No reported-period revenue figures are attached to substantiate this growth rate.", formula: `Illustrative YoY revenue growth input = ${v} (unverified)` };
+    case "r40":
+      return { source, highlight: v, excerpt: common + " Rule of 40 uses illustrative revenue growth plus illustrative free-cash-flow margin.", formula: `Illustrative Rule of 40 = growth (${c.growth.toFixed(1)}%) + FCF margin (${c.fcf.toFixed(1)}%) = ${v}` };
   }
 }
 
@@ -78,14 +85,23 @@ export type VdrCol = (typeof VDR_COLS)[number];
 export const VDR_LABELS: Record<VdrCol, string> = { coc: "Change-of-Control Trigger", port: "Portability / Carve-Out", basket: "Permitted Debt Basket", risk: "Risk Flag" };
 
 export function vdrCitation(r: VdrRow, col: VdrCol): Citation {
-  if (col === "basket") return { source: `${r.file}, §7.03(b)`, highlight: r.basket, excerpt: `Indebtedness in an aggregate principal amount at any time outstanding not to exceed the ${r.basket} (as of the most recently ended Test Period), plus an unlimited amount subject to pro forma compliance with the First Lien Net Leverage Ratio.`, formula: `Basket headroom = $425M − $112M drawn (Schedule 7.03) = $313M available` };
-  return { source: `${r.file}, ${r.section}`, highlight: col === "risk" ? r.risk : r.clause.slice(1, 40), excerpt: r.clause, formula: col === "risk" ? `Risk = f(EoD trigger: ${r.risk === "High" ? "Yes" : "No"}, Portability: ${r.port.split(" ")[0]}) → ${r.risk}` : `Clause matched: ${r.section} · Defined term resolved via §1.01` };
+  const source = "Illustrative mock VDR dataset — no executed agreement or source PDF attached";
+  const warning = "Illustrative mock clause/data only. Not legal advice, not an extracted clause, and not a verified interpretation of an executed agreement. Counsel must review the complete agreement, definitions, amendments, side letters, baskets, builder-baskets, grower mechanics, ratio tests, pro forma effects, and relevant cross-references.";
+  if (col === "basket") {
+    return { source, highlight: r.basket, excerpt: warning + " Basket size and availability are unverified; no debt schedule, EBITDA calculation, or drawdown evidence is supplied.", formula: "No basket headroom calculated: source agreement, applicable test period, debt outstanding, and covenant calculation are not provided." };
+  }
+  return {
+    source,
+    highlight: col === "risk" ? r.risk : r.coc,
+    excerpt: warning + " The displayed summary is a fictional training example and must not be relied on as contract language.",
+    formula: col === "risk" ? `Illustrative risk label only: ${r.risk}. No legal conclusion has been reached.` : `Illustrative summary field: ${r[col]}. Full-document legal review required.`,
+  };
 }
 
 export interface CapexRow { co: string; fy24: number; fy25: number; note: string }
 export const CAPEX: CapexRow[] = [
-  { co: "ServiceNow (NOW)", fy24: 0.85, fy25: 1.21, note: "10-K FY25, Item 7 — 'Investments in GPU capacity for Now Assist'" },
-  { co: "Snowflake (SNOW)", fy24: 0.31, fy25: 0.58, note: "10-K FY25, Note 7 — Capitalized internal-use software (Cortex AI)" },
-  { co: "Datadog (DDOG)", fy24: 0.12, fy25: 0.19, note: "10-K FY25, Item 7 — 'Bits AI inference infrastructure'" },
-  { co: "CrowdStrike (CRWD)", fy24: 0.26, fy25: 0.41, note: "10-K FY25, Item 7 — 'Charlotte AI data center build-out'" },
+  { co: "ServiceNow (NOW)", fy24: 0.85, fy25: 1.21, note: "Illustrative assumption — no source filing or AI attribution attached" },
+  { co: "Snowflake (SNOW)", fy24: 0.31, fy25: 0.58, note: "Illustrative assumption — no source filing or AI attribution attached" },
+  { co: "Datadog (DDOG)", fy24: 0.12, fy25: 0.19, note: "Illustrative assumption — no source filing or AI attribution attached" },
+  { co: "CrowdStrike (CRWD)", fy24: 0.26, fy25: 0.41, note: "Illustrative assumption — no source filing or AI attribution attached" },
 ];
