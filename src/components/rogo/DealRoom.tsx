@@ -111,6 +111,14 @@ export function DealRoom() {
     if (s === 1 && !active) run(seatInfo.playbook);
   };
 
+  function resetDemo() {
+    runTimers.current.forEach(clearTimeout); runTimers.current = []; runInFlight.current = false;
+    setStep(0); setPm(false); setRemainingCredits(POOL); setTotalPoolCredits(POOL); setGraceCreditsUsed(0); setPoolDepleted(false);
+    setDrawer(false); setSeat("ib"); setConn({ vdr: true, sec: true, xl: true }); setActive(null); setRunning(null);
+    setUsage({ comps: 0, vdr: 0, capex: 0 }); setCell(null); setLocked(new Set()); setAuditClicks(0); setOverdraft(true);
+    setTeam([]); setVpOpened(false); setShares(1); setCompletedWorkflows(0); setStakeholderApproved(false);
+  }
+
   function verifyCell() {
     if (!cell || locked.has(cell)) return;
     setLocked((s) => new Set(s).add(cell));
@@ -127,6 +135,7 @@ export function DealRoom() {
         <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6 xl:gap-6">
           <div className="flex items-center gap-3">
             <span className="text-lg font-bold tracking-[0.3em] text-primary">ROGO</span>
+            <Button variant="ghost" size="sm" onClick={resetDemo}>Reset demo</Button>
             <span className="hidden whitespace-nowrap rounded-full border border-border bg-muted px-2.5 py-0.5 text-[11px] text-muted-foreground 2xl:inline">Deal Room Accelerator • Growth Prototype</span>
           </div>
           <nav className="order-last mx-auto flex w-full min-w-0 items-center justify-between gap-0 sm:order-none sm:w-auto sm:justify-center sm:gap-1" aria-label="Progress">
@@ -435,7 +444,7 @@ function highlight(text: string, h: string) {
 function DataCell({ k, sel, locked, onPick, right, children }: { k: string; sel: string | null; locked: Set<string>; onPick: (k: string) => void; right?: boolean; children: React.ReactNode }) {
   const on = sel === k;
   return (
-    <td onClick={() => onPick(k)} className={`relative cursor-pointer px-3 py-2.5 transition-colors ${right ? "text-right font-mono tabular-nums" : ""} ${on ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>
+    <td role="button" tabIndex={0} aria-label="Inspect source value" onClick={() => onPick(k)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick(k); } }} className={`relative cursor-pointer px-3 py-2.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${right ? "text-right font-mono tabular-nums" : ""} ${on ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>
       {children}
       {locked.has(k) ? <Lock className={`absolute right-0.5 top-0.5 h-2.5 w-2.5 ${on ? "" : "text-success"}`} /> : <span className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${on ? "bg-primary-foreground" : "bg-success"}`} />}
     </td>
@@ -453,10 +462,10 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
   const total = totalPoolCredits + graceCreditsUsed;
   const checks = [
     { l: "Active Deal Seats", v: `${seats} seats`, ok: seats >= 3, t: "Threshold: ≥3 seats" },
-    { l: "Citation Audit Clicks", v: `${clicks} clicks`, ok: clicks >= 19, t: "High trust validation · ≥19 clicks" },
+    { l: "Citation Review Actions", v: `${clicks} actions`, ok: clicks >= 3, t: "Local demo interactions only; not proof of trust" },
     { l: "Cross-Group Workbook Shares", v: `${shares} group${shares > 1 ? "s" : ""}`, ok: shares >= 2, t: shares >= 2 ? "TMT + Leveraged Finance" : "Needs ≥2 groups" },
   ];
-  const qualified = checks.every((c) => c.ok);
+  const qualified = seats >= 3 && shares >= 2 && clicks >= 3;
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
       <div className="absolute inset-0 bg-foreground/30 animate-in fade-in" onClick={onClose} />
@@ -499,8 +508,8 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
           </div>
           <div className={`mt-4 rounded-lg border p-4 text-sm ${qualified ? "border-success bg-success text-primary-foreground" : "border-border bg-muted/50 text-muted-foreground"}`}>
             {qualified
-              ? <><span className="font-semibold">Enterprise Qualified: </span>Ready to convert deal team to Firm-Wide Rate Card ($X/seat + pooled compute)</>
-              : "Not yet qualified — add deal seats and cross-group shares in Step 3 to trigger the enterprise expansion brief."}
+              ? <><span className="font-semibold">Enterprise Qualified: </span>Demo expansion signals met — validate with account owner, procurement, security, and real usage data before commercial qualification</>
+              : "Not yet met — requires 3 seats, 2 groups, and 3 review actions. These are prototype hypotheses, not validated PQL criteria."}
           </div>
         </div>
       </div>
