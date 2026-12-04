@@ -120,6 +120,33 @@ describe("Deal room prototype rules", () => {
     expect(screen.getAllByText("0 cr used")).toHaveLength(3);
   });
 
+  it("requires at least one successful playbook run before continuing to team simulation", () => {
+    fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
+
+    const continueButton = screen.getByRole("button", { name: /Continue to team simulation/ });
+    expect(continueButton).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent("Run at least one playbook to generate deal insights before continuing to team simulation.");
+
+    // Selecting a playbook alone does not satisfy the requirement.
+    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
+    expect(continueButton).toBeDisabled();
+    expect(pool()).toHaveTextContent("50 / 50");
+
+    // A successful run unlocks the next step.
+    fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 15 cr/ }));
+    finishRun();
+    expect(pool()).toHaveTextContent("35 / 50");
+    expect(continueButton).toBeEnabled();
+
+    // Switching to an unrun playbook does not erase the successful project run.
+    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK A/ }));
+    expect(continueButton).toBeEnabled();
+    expect(pool()).toHaveTextContent("35 / 50");
+
+    fireEvent.click(continueButton);
+    expect(screen.getByText("Preview simulated team adoption")).toBeInTheDocument();
+  });
+
   it("launches the 8-credit comps run exactly once", () => {
     launch();
     expect(pool()).toHaveTextContent("42 / 50");
