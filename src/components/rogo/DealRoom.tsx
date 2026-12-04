@@ -67,7 +67,6 @@ export function DealRoom() {
 
   const seatInfo = SEATS.find((s) => s.id === seat) ?? SEATS[0];
   const activeSeats = 1 + team.filter((t) => t.on).length;
-  const expansionReady = team.filter((t) => t.on).length >= 2 && activeSeats >= 3 && shares >= 2 && completedWorkflows >= 2 && stakeholderApproved;
 
   useEffect(() => () => runTimers.current.forEach(clearTimeout), []);
 
@@ -442,7 +441,7 @@ export function DealRoom() {
       </footer>
 
       {drawer && <Drawer remainingCredits={remainingCredits} totalPoolCredits={totalPoolCredits} graceCreditsUsed={graceCreditsUsed} poolDepleted={poolDepleted} usage={usage} overdraft={overdraft} setOverdraft={setOverdraft} topUp={topUp}
-        seats={activeSeats} clicks={auditClicks} shares={shares} onClose={() => setDrawer(false)} />}
+        seats={activeSeats} clicks={auditClicks} shares={shares} completedWorkflows={completedWorkflows} stakeholderApproved={stakeholderApproved} onClose={() => setDrawer(false)} />}
     </div>
   );
 }
@@ -463,8 +462,8 @@ function DataCell({ k, sel, locked, onPick, right, children }: { k: string; sel:
   );
 }
 
-function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepleted, usage, overdraft, setOverdraft, topUp, seats, clicks, shares, onClose }: {
-  remainingCredits: number; totalPoolCredits: number; graceCreditsUsed: number; poolDepleted: boolean; usage: Record<PlaybookId, number>; overdraft: boolean; setOverdraft: (v: boolean) => void; topUp: () => void; seats: number; clicks: number; shares: number; onClose: () => void;
+function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepleted, usage, overdraft, setOverdraft, topUp, seats, clicks, shares, completedWorkflows, stakeholderApproved, onClose }: {
+  remainingCredits: number; totalPoolCredits: number; graceCreditsUsed: number; poolDepleted: boolean; usage: Record<PlaybookId, number>; overdraft: boolean; setOverdraft: (v: boolean) => void; topUp: () => void; seats: number; clicks: number; shares: number; completedWorkflows: number; stakeholderApproved: boolean; onClose: () => void;
 }) {
   const parts = [
     { l: "High-Compute Multi-Doc VDR Audits", v: usage.vdr, c: "bg-primary", r: "15 cr" },
@@ -475,9 +474,11 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
   const checks = [
     { l: "Active Deal Seats", v: `${seats} seats`, ok: seats >= 3, t: "Threshold: ≥3 seats" },
     { l: "Citation Review Actions", v: `${clicks} actions`, ok: clicks >= 3, t: "Local demo interactions only; not proof of trust" },
-    { l: "Cross-Group Workbook Shares", v: `${shares} group${shares > 1 ? "s" : ""}`, ok: shares >= 2, t: shares >= 2 ? "TMT + Leveraged Finance" : "Needs ≥2 groups" },
+    { l: "Cross-Group Workbook Shares", v: `${shares} group${shares > 1 ? "s" : ""}`, ok: shares >= 2, t: shares >= 2 ? "TMT + Leveraged Finance (simulated)" : "Needs ≥2 groups" },
+    { l: "Completed Workflows", v: `${completedWorkflows} runs`, ok: completedWorkflows >= 2, t: "Threshold: ≥2 completed demo workflows" },
+    { l: "Senior Stakeholder Review", v: stakeholderApproved ? "Simulated" : "Not recorded", ok: stakeholderApproved, t: "Local VP review simulation; not a real approval" },
   ];
-  const qualified = seats >= 3 && shares >= 2 && clicks >= 3;
+  const qualified = seats >= 3 && shares >= 2 && clicks >= 3 && completedWorkflows >= 2 && stakeholderApproved;
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
       <div className="absolute inset-0 bg-foreground/30 animate-in fade-in" onClick={onClose} />
