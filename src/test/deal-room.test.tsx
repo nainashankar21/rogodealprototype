@@ -48,6 +48,7 @@ function useSevenGraceCredits() {
   finishRun(); // 2 credits
   fireEvent.click(screen.getAllByRole("button", { name: /Re-run with latest data/ }).at(-1)!);
   finishRun(); // 2 credits for CapEx
+  fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
   rerun(); // 15 credits; exactly 7 credits use the Grace Buffer
 }
 
@@ -212,12 +213,13 @@ describe("Deal room prototype rules", () => {
 
   it("caps cumulative grace use at 25 and blocks the next workflow without charging", () => {
     useSevenGraceCredits();
+    // CapEx costs 2 credits, so nine explicit reruns consume the remaining 18 grace credits.
     for (let i = 0; i < 9; i++) {
-      fireEvent.click(screen.getByRole("button", { name: /Re-run with latest data/ }));
+      fireEvent.click(screen.getAllByRole("button", { name: /Re-run with latest data/ }).at(-1)!);
       finishRun();
     }
     expect(pool()).toHaveTextContent("0 / 50 (+25 Grace Buffer Used)");
-    fireEvent.click(screen.getByRole("button", { name: /Re-run with latest data/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Re-run with latest data/ }).at(-1)!);
     finishRun();
     expect(pool()).toHaveTextContent("0 / 50 (+25 Grace Buffer Used)");
     expect(screen.getByRole("button", { name: /Demo Pool Depleted/ })).toBeEnabled();
