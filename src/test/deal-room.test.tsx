@@ -13,6 +13,34 @@ function pool() {
   return screen.getByRole("button", { name: /Project Pool:/ });
 }
 
+function finishRun() {
+  act(() => vi.advanceTimersByTime(650));
+}
+
+function rerun(times = 1) {
+  for (let i = 0; i < times; i++) {
+    fireEvent.click(screen.getByRole("button", { name: /Re-run active playbook/ }));
+    finishRun();
+  }
+}
+
+function topUp() {
+  fireEvent.click(pool());
+  fireEvent.click(screen.getByRole("button", { name: /Simulate 1-Click Deal Pool Top-Up/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+}
+
+function useSevenGraceCredits() {
+  launch();
+  fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
+  finishRun();
+  rerun(2);
+  fireEvent.click(screen.getByRole("button", { name: /^Run$/ }));
+  finishRun();
+  fireEvent.click(screen.getByRole("button", { name: /^Re-run$/ }));
+  finishRun();
+}
+
 function share() {
   fireEvent.click(screen.getByRole("button", { name: /Export Dynamic Workbook/ }));
 }
@@ -69,6 +97,114 @@ describe("Deal room prototype rules", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Run$/ }));
     act(() => vi.advanceTimersByTime(650));
     expect(pool()).toHaveTextContent("40 / 50");
+  });
+
+  it("adds 100 to both balances: 42/50 becomes 142/150", () => {
+    launch();
+    topUp();
+    expect(pool()).toHaveTextContent("142 / 150");
+    topUp();
+    expect(pool()).toHaveTextContent("242 / 250");
+  });
+
+  it("adds 100 to both balances: 8/50 becomes 108/150", () => {
+    launch();
+    rerun(4);
+    fireEvent.click(screen.getByRole("button", { name: /^Run$/ }));
+    finishRun();
+    expect(pool()).toHaveTextContent("8 / 50");
+    topUp();
+    expect(pool()).toHaveTextContent("108 / 150");
+  });
+
+  it("does not double-deduct for active cards, including the VDR card", () => {
+    launch();
+    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK A/ }));
+    finishRun();
+    expect(pool()).toHaveTextContent("42 / 50");
+    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
+    finishRun();
+    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
+    finishRun();
+    expect(pool()).toHaveTextContent("27 / 50");
+  });
+
+  it("charges 8 credits only for an explicit comps re-run", () => {
+    launch();
+    rerun();
+    expect(pool()).toHaveTextContent("34 / 50");
+  });
+
+  it("keeps the VDR active without charging when returning to Step 2", () => {
+    launch();
+    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
+    finishRun();
+    fireEvent.click(screen.getByRole("button", { name: /Connect Sources/ }));
+    launch();
+    expect(pool()).toHaveTextContent("27 / 50");
+    expect(screen.getByRole("table")).toHaveTextContent("2024 First Lien Term Loan");
+  });
+
+  it("keeps remaining credits at zero while tracking exactly 7 grace credits", () => {
+    useSevenGraceCredits();
+    expect(pool()).toHaveTextContent("0 / 50 (+7 Grace Buffer Used)");
+    fireEvent.click(pool());
+    expect(screen.getByText(/7 \/ 25 Grace Buffer Used/)).toBeInTheDocument();
+    expect(screen.getByText("45 cr used")).toBeInTheDocument();
+    expect(screen.getByText("4 cr used")).toBeInTheDocument();
+  });
+
+  it("caps cumulative grace use at 25 and blocks the next workflow without charging", () => {
+    useSevenGraceCredits();
+    for (let i = 0; i < 9; i++) {
+      fireEvent.click(screen.getByRole("button", { name: /^Re-run$/ }));
+      finishRun();
+    }
+    expect(pool()).toHaveTextContent("0 / 50 (+25 Grace Buffer Used)");
+    fireEvent.click(screen.getByRole("button", { name: /^Re-run$/ }));
+    finishRun();
+    expect(pool()).toHaveTextContent("0 / 50 (+25 Grace Buffer Used)");
+    expect(screen.getByRole("button", { name: /Pool depleted/ })).toBeEnabled();
+    expect(screen.getByText("22 cr used")).toBeInTheDocument();
+  });
+
+  it("blocks insufficient funds with overdraft off and replenishes through the inline prompt", () => {
+    launch();
+    rerun(5);
+    expect(pool()).toHaveTextContent("2 / 50");
+    fireEvent.click(pool());
+    fireEvent.click(screen.getByRole("switch", { name: "Auto-Buffer Overdraft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
+    finishRun();
+    expect(pool()).toHaveTextContent("2 / 50 Credits Remaining");
+    expect(screen.getAllByText("0 cr used")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: /Pool depleted/ }));
+    expect(pool()).toHaveTextContent("102 / 150");
+    expect(screen.queryByRole("button", { name: /Pool depleted/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
+    finishRun();
+    expect(pool()).toHaveTextContent("87 / 150");
+  });
+
+  it("preserves a top-up made during a running workflow and ignores rapid run clicks", () => {
+    fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
+    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK A/ }));
+    topUp();
+    finishRun();
+    expect(pool()).toHaveTextContent("142 / 150");
+    fireEvent.click(pool());
+    expect(screen.getByText("8 cr used")).toBeInTheDocument();
+  });
+
+  it("adds 100 remaining and total credits after grace use without losing the grace audit", () => {
+    useSevenGraceCredits();
+    topUp();
+    expect(pool()).toHaveTextContent("100 / 150 (+7 Grace Buffer Used)");
+    fireEvent.click(screen.getByRole("button", { name: /^Re-run$/ }));
+    finishRun();
+    expect(pool()).toHaveTextContent("98 / 150 (+7 Grace Buffer Used)");
   });
 
   it("defaults to six companies, seven columns and CrowdStrike's 15.0x citation", () => {

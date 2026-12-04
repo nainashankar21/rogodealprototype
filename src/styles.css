@@ -34,6 +34,7 @@
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-grace: var(--grace);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -94,6 +95,7 @@
   --accent-foreground: oklch(0.26 0.04 170);
   --success: oklch(0.53 0.14 150);
   --warning: oklch(0.55 0.13 60);
+  --grace: oklch(0.5553 0.1455 48.998);
   --destructive: oklch(0.55 0.2 27);
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(0.917 0.007 155);
@@ -118,6 +120,7 @@
   color-scheme: dark;
   --success: oklch(0.7 0.15 150);
   --warning: oklch(0.75 0.14 70);
+  --grace: oklch(0.75 0.14 70);
   --background: oklch(0.129 0.042 264.695);
   --foreground: oklch(0.984 0.003 247.858);
   --card: oklch(0.208 0.042 265.755);

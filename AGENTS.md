@@ -31,3 +31,4 @@ use the editor.
 
 ## Rogo prototype
 - All app state lives client-side in src/components/rogo/DealRoom.tsx; demo data in data.ts. Why: self-contained prototype with no backend.
+- Reserve workflow credits synchronously behind an in-flight guard before animation; keep remaining, pool capacity, and grace usage separate so top-ups and rapid actions cannot double-charge or overwrite balances.

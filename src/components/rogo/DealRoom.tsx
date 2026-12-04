@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Check, ChevronRight, Lock, ShieldCheck, X, Plus, FileSpreadsheet, Database, FileText, Loader2, Sparkles } from "lucide-react";
@@ -31,7 +31,12 @@ function PmNote({ show, children }: { show: boolean; children: React.ReactNode }
 export function DealRoom() {
   const [step, setStep] = useState(0);
   const [pm, setPm] = useState(false);
-  const [credits, setCredits] = useState(POOL);
+  const [remainingCredits, setRemainingCredits] = useState(POOL);
+  const [totalPoolCredits, setTotalPoolCredits] = useState(POOL);
+  const [graceCreditsUsed, setGraceCreditsUsed] = useState(0);
+  const [poolDepleted, setPoolDepleted] = useState(false);
+  const runInFlight = useRef(false);
+  const runTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [drawer, setDrawer] = useState(false);
   const [seat, setSeat] = useState<Seat>("ib");
   const [conn, setConn] = useState({ vdr: true, sec: true, xl: true });
@@ -56,24 +61,38 @@ export function DealRoom() {
     if (expansionReady) setAuditClicks((n) => Math.max(n, 19));
   }, [expansionReady]);
 
-  function run(id: PlaybookId) {
+  useEffect(() => () => runTimers.current.forEach(clearTimeout), []);
+
+  function run(id: PlaybookId, rerun = false) {
     const pb = PLAYBOOKS.find((p) => p.id === id);
-    if (running || !pb) return;
-    if (credits - pb.credits < (overdraft ? -25 : 0)) {
-      toast.error("Deal pool exhausted — enable Auto-Buffer or top up.");
+    if (runInFlight.current || !pb || (active === id && !rerun)) return;
+    const graceNeeded = Math.max(0, pb.credits - remainingCredits);
+    if (graceNeeded > 0 && (!overdraft || graceCreditsUsed + graceNeeded > 25)) {
+      setPoolDepleted(true);
+      setDrawer(true);
       return;
     }
+    runInFlight.current = true;
+    setPoolDepleted(false);
+    setRemainingCredits((n) => Math.max(0, n - pb.credits));
+    setGraceCreditsUsed((n) => n + graceNeeded);
+    setUsage((u) => ({ ...u, [id]: u[id] + pb.credits }));
     setActive(id);
     setCell(id === "comps" ? "c:3:mult" : null);
     setRunning({ id, i: 0 });
-    [1, 2, 3].forEach((i) => setTimeout(() => setRunning({ id, i }), i * 200));
-    setTimeout(() => {
+    runTimers.current = [1, 2, 3].map((i) => setTimeout(() => setRunning({ id, i }), i * 200));
+    runTimers.current.push(setTimeout(() => {
+      runInFlight.current = false;
       setRunning(null);
-      setActive(id);
-      setCredits((c) => c - pb.credits);
-      setUsage((u) => ({ ...u, [id]: u[id] + pb.credits }));
-      toast.success(`${pb.credits} credits deducted from deal pool`);
-    }, 650);
+      toast.success(graceNeeded > 0 ? `${pb.credits} credits used · ${graceNeeded} from grace buffer` : `${pb.credits} credits deducted from project pool`);
+    }, 650));
+  }
+
+  function topUp() {
+    setRemainingCredits((n) => n + 100);
+    setTotalPoolCredits((n) => n + 100);
+    setPoolDepleted(false);
+    toast.success("+100 credits added to project pool");
   }
 
   function pickCell(key: string) {
@@ -92,7 +111,7 @@ export function DealRoom() {
 
   const go = (s: number) => {
     setStep(s);
-    if (s === 1 && active !== "comps") run("comps");
+    if (s === 1 && !active) run("comps");
   };
 
   function verifyCell() {
@@ -125,9 +144,9 @@ export function DealRoom() {
             ))}
           </nav>
           <div className="ml-auto flex flex-wrap items-center gap-3">
-            <button onClick={() => setDrawer(true)} className={`whitespace-nowrap rounded-full border px-3 py-1.5 font-mono text-xs transition-colors hover:bg-muted ${credits < 10 ? "border-warning text-warning" : "border-border"}`}>
-              Project Pool: <span className="font-semibold">{credits}</span> / {POOL} Credits Remaining
-            </button>
+            <Button variant="ghost" onClick={() => setDrawer(true)} className={`h-auto whitespace-normal rounded-full border px-3 py-1.5 font-mono text-xs transition-colors hover:bg-muted ${graceCreditsUsed > 0 ? "border-grace text-grace" : remainingCredits < 10 ? "border-warning text-warning" : "border-border"}`}>
+              <span>Project Pool: <span className="font-semibold">{remainingCredits}</span> / {totalPoolCredits}{graceCreditsUsed > 0 ? ` (+${graceCreditsUsed} Grace Buffer Used)` : " Credits Remaining"}</span>
+            </Button>
             <div className="flex items-center gap-2 whitespace-nowrap text-xs">
               <span className={pm ? "text-muted-foreground" : "font-medium"}>Analyst Experience</span>
               <Toggle on={pm} onChange={setPm} label="PM Growth Lens" />
@@ -206,11 +225,16 @@ export function DealRoom() {
                 </button>
               ))}
             </div>
+            {active && active !== "capex" && <div className="mt-2 flex justify-end">
+              <Button variant="ghost" size="sm" disabled={!!running} onClick={() => run(active, true)}>
+                <Sparkles className="h-3.5 w-3.5" />Re-run active playbook · {PLAYBOOKS.find((p) => p.id === active)?.credits} cr
+              </Button>
+            </div>}
             <div className="mt-3 flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5">
               <Sparkles className="h-4 w-4 shrink-0 text-primary" />
               <input readOnly value={PLAYBOOKS.find((p) => p.id === "capex")?.label ?? ""} className="min-w-0 flex-1 bg-transparent text-sm outline-hidden" aria-label="Custom prompt" />
               <span className="font-mono text-xs text-muted-foreground">2 cr</span>
-              <button onClick={() => run("capex")} disabled={!!running} className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-70">Run</button>
+              <Button onClick={() => run("capex", active === "capex")} disabled={!!running} size="sm" className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-70">{active === "capex" ? "Re-run" : "Run"}</Button>
             </div>
             <PmNote show={pm}>Visible per-playbook credit pricing anchors value to deliverables (a comps strip, an audit) rather than tokens — banker-legible units that justify pooled deal-team budgets.</PmNote>
 
@@ -399,7 +423,7 @@ export function DealRoom() {
         </div>
       </footer>
 
-      {drawer && <Drawer credits={credits} usage={usage} overdraft={overdraft} setOverdraft={setOverdraft} topUp={() => { setCredits((c) => c + 100); toast.success("+100 credits added to deal pool"); }}
+      {drawer && <Drawer remainingCredits={remainingCredits} totalPoolCredits={totalPoolCredits} graceCreditsUsed={graceCreditsUsed} poolDepleted={poolDepleted} usage={usage} overdraft={overdraft} setOverdraft={setOverdraft} topUp={topUp}
         seats={activeSeats} clicks={auditClicks} shares={shares} onClose={() => setDrawer(false)} />}
     </div>
   );
@@ -421,15 +445,15 @@ function DataCell({ k, sel, locked, onPick, right, children }: { k: string; sel:
   );
 }
 
-function Drawer({ credits, usage, overdraft, setOverdraft, topUp, seats, clicks, shares, onClose }: {
-  credits: number; usage: Record<PlaybookId, number>; overdraft: boolean; setOverdraft: (v: boolean) => void; topUp: () => void; seats: number; clicks: number; shares: number; onClose: () => void;
+function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepleted, usage, overdraft, setOverdraft, topUp, seats, clicks, shares, onClose }: {
+  remainingCredits: number; totalPoolCredits: number; graceCreditsUsed: number; poolDepleted: boolean; usage: Record<PlaybookId, number>; overdraft: boolean; setOverdraft: (v: boolean) => void; topUp: () => void; seats: number; clicks: number; shares: number; onClose: () => void;
 }) {
   const parts = [
     { l: "High-Compute Multi-Doc VDR Audits", v: usage.vdr, c: "bg-primary", r: "15 cr" },
     { l: "Trading Comps Strips", v: usage.comps, c: "bg-success", r: "8 cr" },
     { l: "10-K/10-Q Lookups", v: usage.capex, c: "bg-warning", r: "1–2 cr" },
   ];
-  const total = Math.max(POOL, credits + parts.reduce((a, p) => a + p.v, 0));
+  const total = totalPoolCredits + graceCreditsUsed;
   const checks = [
     { l: "Active Deal Seats", v: `${seats} seats`, ok: seats >= 3, t: "Threshold: ≥3 seats" },
     { l: "Citation Audit Clicks", v: `${clicks} clicks`, ok: clicks >= 19, t: "High trust validation · ≥19 clicks" },
@@ -445,6 +469,12 @@ function Drawer({ credits, usage, overdraft, setOverdraft, topUp, seats, clicks,
           <button onClick={onClose} aria-label="Close"><X className="h-5 w-5" /></button>
         </div>
         <div className="mt-1 font-mono text-sm text-muted-foreground">Credit usage & expansion telemetry by project</div>
+        <div className={`mt-2 font-mono text-xs ${graceCreditsUsed > 0 ? "text-grace" : "text-muted-foreground"}`}>
+          {remainingCredits} / {totalPoolCredits} Credits Remaining{graceCreditsUsed > 0 && ` · ${graceCreditsUsed} / 25 Grace Buffer Used`}
+        </div>
+        {(poolDepleted || remainingCredits === 0) && <Button variant="outline" onClick={topUp} className="mt-3 h-auto w-full whitespace-normal border-grace/40 bg-grace/5 py-2 text-grace">
+          <Plus className="h-4 w-4" />Pool depleted — click to add +100 Deal Pool Credits
+        </Button>}
         <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-muted">
           {parts.map((p) => <div key={p.l} className={`${p.c} transition-all`} style={{ width: `${(p.v / total) * 100}%` }} />)}
         </div>

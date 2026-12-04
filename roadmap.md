@@ -7,3 +7,8 @@
 
 # Platform terminology
 - [x] Update project pool, agent playbook labels, Watchtower drawer copy, and footer tag without changing behavior.
+
+# Credit edge cases
+- [x] Track remaining, total pool, and grace usage; correct top-up arithmetic.
+- [x] Enforce nonnegative balances and 25-credit grace cap with inline replenishment.
+- [x] Prevent duplicate active-card charges, add explicit re-runs, and verify navigation and concurrent actions.
