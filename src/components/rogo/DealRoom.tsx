@@ -450,7 +450,7 @@ export function DealRoom() {
           </section>
         )}
         </>
-        </>
+        </>}
       </main>
 
       <footer className="mx-auto mt-8 max-w-[1400px] border-t border-border px-6 py-5 text-[11px] text-muted-foreground">
