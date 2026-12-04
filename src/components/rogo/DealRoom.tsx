@@ -493,7 +493,7 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
           {remainingCredits} / {totalPoolCredits} Credits Remaining{graceCreditsUsed > 0 && ` · ${graceCreditsUsed} / 25 Grace Buffer Used`}
         </div>
         {(poolDepleted || remainingCredits === 0) && <Button variant="outline" onClick={topUp} className="mt-3 h-auto w-full whitespace-normal border-grace/40 bg-grace/5 py-2 text-grace">
-          <Plus className="h-4 w-4" />Demo pool depleted — simulate +100 credits
+          <Plus className="h-4 w-4" />Demo Pool Depleted — simulate +100 credits
         </Button>}
         <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-muted">
           {parts.map((p) => <div key={p.l} className={`${p.c} transition-all`} style={{ width: `${(p.v / total) * 100}%` }} />)}
