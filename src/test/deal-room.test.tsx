@@ -289,6 +289,11 @@ describe("Deal room prototype rules", () => {
     expect(triggerValue("Completed Workflows")).toHaveTextContent("2 runs");
     expect(triggerValue("Senior Stakeholder Review")).toHaveTextContent("Simulated");
     expect(screen.getByText(/Demo expansion signals met/)).toBeInTheDocument();
+    expect(screen.getByText("Individual activation")).toBeInTheDocument();
+    expect(screen.getByText("Repeat-workflow activity")).toBeInTheDocument();
+    expect(screen.getByText("Commercial expansion")).toBeInTheDocument();
+    expect(screen.getByText("Not instrumented")).toBeInTheDocument();
+    expect(screen.getByText(/not observed customer events/)).toBeInTheDocument();
   });
 
   it("does not qualify until senior approval and repeat workflows are present", () => {
@@ -296,6 +301,8 @@ describe("Deal room prototype rules", () => {
     fireEvent.click(pool());
     expect(triggerValue("Simulated Active Seats")).toHaveTextContent("2 seats");
     expect(screen.queryByText(/Demo expansion signals met/)).not.toBeInTheDocument();
+    expect(screen.getByText("Commercial expansion")).toBeInTheDocument();
+    expect(screen.getByText("Not instrumented")).toBeInTheDocument();
   });
 
   it("does not qualify from cross-group sharing without an added seat", () => {

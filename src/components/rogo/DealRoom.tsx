@@ -492,6 +492,13 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
     { l: "Senior Stakeholder Review", v: stakeholderApproved ? "Simulated" : "Not recorded", ok: stakeholderApproved, t: "Local VP review simulation; not a real approval" },
   ];
   const qualified = seats >= 3 && shares >= 2 && clicks >= 3 && completedWorkflows >= 2 && stakeholderApproved;
+  const stages = [
+    { label: "Individual activation", detail: "At least one completed workflow in this local demo.", met: completedWorkflows >= 1, instrumented: true },
+    { label: "Repeat-workflow activity", detail: "At least two completed demo runs; this does not represent separate sessions or retained usage.", met: completedWorkflows >= 2, instrumented: true },
+    { label: "Team adoption", detail: "At least three simulated active seats; no invitations or real users are provisioned.", met: seats >= 3, instrumented: true },
+    { label: "Cross-group adoption", detail: "Two groups toggled in the local simulation; no real artifact was shared.", met: shares >= 2, instrumented: true },
+    { label: "Commercial expansion", detail: "Not measured: no paid conversion, procurement, renewal, account-owner, or contract data is connected.", met: false, instrumented: false },
+  ];
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
       <div className="absolute inset-0 bg-foreground/30 animate-in fade-in" onClick={onClose} />
@@ -531,6 +538,22 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
                 <div className="flex shrink-0 items-center gap-2 font-mono text-xs">{c.v}<span className={`flex h-5 w-5 items-center justify-center rounded-full ${c.ok ? "bg-success text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{c.ok ? <Check className="h-3 w-3" /> : "–"}</span></div>
               </div>
             ))}
+          </div>
+          <div className="mt-6">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Expansion journey · local demo simulation</div>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">These are staged product hypotheses backed only by local demo controls. They are not observed customer events, retention cohorts, product-qualified leads, or commercial outcomes.</p>
+            <ol className="mt-3 space-y-2">
+              {stages.map((stage, index) => (
+                <li key={stage.label} className="flex items-start gap-3 rounded-md border border-border px-3 py-2.5">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted font-mono text-xs">{index + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-medium">{stage.label}</div>
+                    <div className="mt-0.5 text-xs text-muted-foreground">{stage.detail}</div>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-medium ${stage.instrumented ? stage.met ? "bg-success/10 text-success" : "bg-muted text-muted-foreground" : "bg-warning/10 text-warning"}`}>{stage.instrumented ? stage.met ? "Demo threshold met" : "Not yet met" : "Not instrumented"}</span>
+                </li>
+              ))}
+            </ol>
           </div>
           <div className={`mt-4 rounded-lg border p-4 text-sm ${qualified ? "border-success bg-success text-primary-foreground" : "border-border bg-muted/50 text-muted-foreground"}`}>
             {qualified
