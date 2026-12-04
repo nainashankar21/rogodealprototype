@@ -278,4 +278,19 @@ describe("Deal room prototype rules", () => {
     expect(triggerValue("Citation Review Actions")).toHaveTextContent("0 actions");
     expect(screen.queryByText("Enterprise Qualified:")).not.toBeInTheDocument();
   });
+  it("loads the PE-specific VDR workflow instead of defaulting to comps", () => {
+    fireEvent.click(screen.getByRole("button", { name: /Private Equity Associate/ }));
+    launch();
+    expect(pool()).toHaveTextContent("35 / 50");
+    expect(screen.getByRole("table")).toHaveTextContent("2024 First Lien Term Loan");
+    expect(screen.getByText(/Illustrative mock VDR dataset/)).toBeInTheDocument();
+  });
+
+  it("resets credits, workflow state, reviews and collaboration to a clean demo", () => {
+    launch();
+    fireEvent.click(screen.getByRole("button", { name: "Reset demo" }));
+    expect(pool()).toHaveTextContent("50 / 50");
+    expect(screen.getByText("Configure your deal workspace")).toBeInTheDocument();
+  });
+
 });
