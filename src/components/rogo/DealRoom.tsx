@@ -113,7 +113,7 @@ export function DealRoom() {
     const [kind, a, b] = cell.split(":");
     if (kind === "c") { const c = COMPS[Number(a)]; return c ? compCitation(c, b as CompCol) : null; }
     if (kind === "v") { const r = VDR[Number(a)]; return r ? vdrCitation(r, b as (typeof VDR_COLS)[number]) : null; }
-    if (kind === "x") { const r = CAPEX[Number(a)]; return r ? { source: "Illustrative demo dataset — source filing not attached", highlight: b === "a" ? `${r.fy24.toFixed(2)}B` : `${r.fy25.toFixed(2)}B`, excerpt: "Synthetic demo values only. No filing excerpt, AI attribution, or audited CapEx classification is attached. Do not use for investment or diligence decisions.", formula: `Illustrative change = (${r.fy25.toFixed(2)}B ÷ ${r.fy24.toFixed(2)}B) − 1 = ${((r.fy25 / r.fy24 - 1) * 100).toFixed(1)}% (inputs unverified)` } : null; }
+    if (kind === "x") { const r = CAPEX[Number(a)]; return r ? { source: "Illustrative demo dataset — source filing not attached", highlight: b === "a" ? `${r.fy24.toFixed(2)}B` : b === "b" ? `${r.fy25.toFixed(2)}B` : `${((r.fy25 / r.fy24 - 1) * 100).toFixed(1)}%`, excerpt: "Synthetic demo values only. No filing excerpt, AI attribution, or audited CapEx classification is attached. Do not use for investment or diligence decisions.", formula: `Illustrative change = (${r.fy25.toFixed(2)}B ÷ ${r.fy24.toFixed(2)}B) − 1 = ${((r.fy25 / r.fy24 - 1) * 100).toFixed(1)}% (inputs unverified)` } : null; }
     return null;
   }, [cell]);
 
@@ -375,8 +375,8 @@ export function DealRoom() {
                     <div key={i} className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm">
                       <span>{t.name}<span className="text-muted-foreground">, {t.role}</span></span>
                       <div className="flex items-center gap-2">
-                        <Toggle on={t.on} onChange={(v) => setTeam((ts) => ts.map((x, j) => (j === i ? { ...x, on: v } : x)))} label={t.name} />
-                        {i > 0 && <button aria-label="Remove" onClick={() => setTeam((ts) => ts.filter((_, j) => j !== i))}><X className="h-4 w-4 text-muted-foreground" /></button>}
+                        <Toggle on={t.on} onChange={(v) => { if (t.role === "Vice President" && !v) setStakeholderApproved(false); setTeam((ts) => ts.map((x, j) => (j === i ? { ...x, on: v } : x))); }} label={t.name} />
+                        {i > 0 && <button aria-label="Remove" onClick={() => { if (t.role === "Vice President") { setStakeholderApproved(false); setVpOpened(false); } setTeam((ts) => ts.filter((_, j) => j !== i)); }}><X className="h-4 w-4 text-muted-foreground" /></button>}
                       </div>
                     </div>
                   ))}
@@ -422,7 +422,7 @@ export function DealRoom() {
                     <div className="mt-2 rounded border border-primary/30 bg-primary/5 px-3 py-2 text-xs">Simulated invite preview only: <span className="font-semibold">Join “{seatInfo.project}”</span>. Firm identity and access approval required in production.</div>
                   </div>
                 </div>
-                <button disabled={vpOpened} onClick={() => { setVpOpened(true); setStakeholderApproved(true); setTeam((ts) => ts.some((t) => t.role === "Vice President") ? ts : [...ts, { name: "Marcus Vance", role: "Vice President", on: true }]); toast.success("Simulated VP review recorded locally. No real user was invited and no external approval occurred."); }}
+                <button disabled={vpOpened} onClick={() => { setVpOpened(true); setStakeholderApproved(true); setTeam((ts) => ts.some((t) => t.role === "Vice President") ? ts.map((t) => t.role === "Vice President" ? { ...t, on: true } : t) : [...ts, { name: "Marcus Vance", role: "Vice President", on: true }]); toast.success("Simulated VP review recorded locally. No real user was invited and no external approval occurred."); }}
                   className="mt-4 w-full rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
                   {vpOpened ? "VP review simulated ✓" : "Simulate VP Review & Approval"}
                 </button>
