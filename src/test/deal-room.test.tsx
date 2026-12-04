@@ -147,6 +147,36 @@ describe("Deal room prototype rules", () => {
     expect(screen.getByText("Preview simulated team adoption")).toBeInTheDocument();
   });
 
+  it("previews the latest successfully generated playbook output for the team, not an unrun selection", () => {
+    launch(); // Playbook A / trading comps is successfully generated.
+    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
+    expect(screen.getByRole("button", { name: /Continue to team simulation/ })).toBeEnabled();
+
+    // Selecting B without running it must not replace the generated A output.
+    fireEvent.click(screen.getByRole("button", { name: /Continue to team simulation/ }));
+    expect(screen.getByText("Illustrative_Comps_Preview.csv")).toBeInTheDocument();
+    expect(screen.getByText(/latest successfully generated output:.*Trading Comps/i)).toBeInTheDocument();
+
+    // Once B is actually run, the invitation preview changes to the VDR output.
+    fireEvent.click(screen.getByRole("button", { name: /Run Demo Playbook/ }));
+    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 15 cr/ }));
+    finishRun();
+    fireEvent.click(screen.getByRole("button", { name: /Continue to team simulation/ }));
+    expect(screen.getByText("Illustrative_VDR_Review.csv")).toBeInTheDocument();
+    expect(screen.getByText("2024 First Lien Term Loan")).toBeInTheDocument();
+    expect(screen.queryByText("Illustrative_Comps_Preview.csv")).not.toBeInTheDocument();
+
+    // The custom CapEx workflow also becomes the preview only after successful execution.
+    fireEvent.click(screen.getByRole("button", { name: /Run Demo Playbook/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Run$/ }));
+    finishRun();
+    fireEvent.click(screen.getByRole("button", { name: /Continue to team simulation/ }));
+    expect(screen.getByText("Illustrative_CapEx_Comparison.csv")).toBeInTheDocument();
+    expect(screen.getByText("ServiceNow (NOW)")).toBeInTheDocument();
+    expect(screen.queryByText("Illustrative_VDR_Review.csv")).not.toBeInTheDocument();
+  });
+
   it("launches the 8-credit comps run exactly once", () => {
     launch();
     expect(pool()).toHaveTextContent("42 / 50");
