@@ -134,7 +134,17 @@ describe("Deal room prototype rules", () => {
     expect(pool()).toHaveTextContent("40 / 50");
   });
 
-  it("requires a simulated admin approval before adding an expanded credit allocation", () => {\n    launch();\n    fireEvent.click(pool());\n    fireEvent.click(screen.getByRole("button", { name: /Simulate Admin-Approved Pool Expansion/ }));\n    expect(pool()).toHaveTextContent("42 / 50");\n    expect(screen.getByText(/project owner or account administrator would review this request/)).toBeInTheDocument();\n    fireEvent.click(screen.getByRole("button", { name: /Simulate admin approval · add 100 credits/ }));\n    expect(pool()).toHaveTextContent("142 / 150");\n  });\n\n  it("adds 100 to both balances: 42/50 becomes 142/150", () => {
+  it("requires a simulated admin approval before adding an expanded credit allocation", () => {
+    launch();
+    fireEvent.click(pool());
+    fireEvent.click(screen.getByRole("button", { name: /Simulate Admin-Approved Pool Expansion/ }));
+    expect(pool()).toHaveTextContent("42 / 50");
+    expect(screen.getByText(/project owner or account administrator would review this request/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Simulate admin approval · add 100 credits/ }));
+    expect(pool()).toHaveTextContent("142 / 150");
+  });
+
+  it("adds 100 to both balances: 42/50 becomes 142/150", () => {
     launch();
     topUp();
     expect(pool()).toHaveTextContent("142 / 150");
