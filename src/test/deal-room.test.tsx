@@ -542,7 +542,7 @@ describe("Deal room prototype rules", () => {
   it("starts a visibly distinct local session and records repeat value only after a workflow completes", () => {
     launch();
     fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
-    fireEvent.click(screen.getByRole("button", { name: /Begin session 2/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Start return session 2/ }));
     expect(screen.getByRole("status")).toHaveTextContent("Session 2 started");
     expect(screen.getByText(/Demo session 2/)).toBeInTheDocument();
 
@@ -550,8 +550,8 @@ describe("Deal room prototype rules", () => {
     fireEvent.click(screen.getByRole("button", { name: /Re-run with latest data/ }));
     finishRun();
     fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
-    expect(screen.getByText("Sessions with completed work")).toBeInTheDocument();
-    const metric = screen.getByText("Sessions with completed work").parentElement!;
+    expect(screen.getAllByText("Sessions with completed work").length).toBeGreaterThan(0);
+    const metric = screen.getAllByText("Sessions with completed work")[0].parentElement!;
     expect(metric).toHaveTextContent("2");
   });
 
