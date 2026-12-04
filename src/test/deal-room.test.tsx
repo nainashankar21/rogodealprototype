@@ -115,6 +115,7 @@ describe("Deal room prototype rules", () => {
 
   it("uses explicit illustrative credit assumptions for each available playbook", () => {
     expect(PLAYBOOKS.map(({ id, credits }) => [id, credits])).toEqual([["comps", 25], ["vdr", 40], ["capex", 8]]);
+    fireEvent.click(pool());
     expect(screen.getByText(/Illustrative prototype assumptions only · not Rogo pricing/)).toBeInTheDocument();
   });
 
@@ -313,7 +314,7 @@ describe("Deal room prototype rules", () => {
     finishRun();
     expect(pool()).toHaveTextContent("175 / 200");
     fireEvent.click(pool());
-    expect(screen.getByText("8 cr used")).toBeInTheDocument();
+    expect(screen.getByText("25 cr used")).toBeInTheDocument();
   });
 
   it("adds 100 remaining and total credits after grace use without losing the grace audit", () => {
@@ -582,7 +583,7 @@ describe("Deal room prototype rules", () => {
     fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
     expect(pool()).toHaveTextContent("75 / 100");
     fireEvent.click(screen.getByRole("button", { name: /Continue to team simulation/ }));
-    expect(screen.getByText("Simulated active seats: 3 / 5")).toBeInTheDocument();
+    expect(screen.getByText("Simulated active seats: 2 / 5")).toBeInTheDocument();
     expect(screen.getByText("Leveraged Finance Group added · Simulated")).toBeInTheDocument();
     expect(screen.getByText(/Elena Kowalski/)).toBeInTheDocument();
     expect(screen.queryByRole("switch", { name: "Priya Raman" })).not.toBeInTheDocument();
