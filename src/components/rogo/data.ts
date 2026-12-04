@@ -79,14 +79,14 @@ export function compCitation(c: Comp, col: CompCol): Citation {
   }
 }
 
-export type Risk = "High" | "Standard" | "Clear";
+export type Risk = "High" | "Standard" | "Low";
 export interface VdrRow { doc: string; file: string; coc: string; port: string; basket: string; risk: Risk; section: string; clause: string }
 export const VDR: VdrRow[] = [
   { doc: "2024 First Lien Term Loan", file: "Illustrative mock agreement A — no source document attached", coc: "Illustrative CoC trigger summary — unverified", port: "Illustrative portability summary — unverified", basket: "Illustrative basket summary — unverified", risk: "High", section: "Illustrative section reference — unverified", clause: "Illustrative mock clause — no executed agreement or source text is included." },
   { doc: "2025 Revolving Credit Facility", file: "Illustrative mock agreement B — no source document attached", coc: "Illustrative CoC trigger summary — unverified", port: "Illustrative portability summary — unverified", basket: "Illustrative basket summary — unverified", risk: "High", section: "Illustrative section reference — unverified", clause: "Illustrative mock clause — no executed agreement or source text is included." },
   { doc: "Senior Notes due 2029", file: "Illustrative mock indenture — no source document attached", coc: "Illustrative CoC trigger summary — unverified", port: "Illustrative portability summary — unverified", basket: "Illustrative basket summary — unverified", risk: "Standard", section: "Illustrative section reference — unverified", clause: "Illustrative mock clause — no executed agreement or source text is included." },
   { doc: "Sponsor Management Agreement", file: "Illustrative mock management agreement — no source document attached", coc: "Illustrative termination summary — unverified", port: "Not assessed", basket: "Not applicable in this mock scenario", risk: "Standard", section: "Illustrative section reference — unverified", clause: "Illustrative mock clause — no executed agreement or source text is included." },
-  { doc: "Cloud Infrastructure MSA", file: "Illustrative mock services agreement — no source document attached", coc: "Illustrative assignment summary — unverified", port: "Illustrative portability summary — unverified", basket: "Not applicable in this mock scenario", risk: "Clear", section: "Illustrative section reference — unverified", clause: "Illustrative mock clause — no executed agreement or source text is included." },
+  { doc: "Cloud Infrastructure MSA", file: "Illustrative mock services agreement — no source document attached", coc: "Illustrative assignment summary — unverified", port: "Illustrative portability summary — unverified", basket: "Not applicable in this mock scenario", risk: "Low", section: "Illustrative section reference — unverified", clause: "Illustrative mock clause — no executed agreement or source text is included." },
 ];
 export const VDR_COLS = ["coc", "port", "basket", "risk"] as const;
 export type VdrCol = (typeof VDR_COLS)[number];
