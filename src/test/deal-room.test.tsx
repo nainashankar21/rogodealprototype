@@ -7,8 +7,12 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 function launch() {
   fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
-  fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 8 cr/ }));
-  act(() => vi.advanceTimersByTime(650));
+  // Always return to Playbook A; it may already have a cached output from an earlier run.
+  fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK A/ }));
+  const runAction = screen.queryByRole("button", { name: /Run selected playbook · 8 cr/ })
+    ?? screen.getAllByRole("button", { name: /Re-run with latest data/ })[0];
+  fireEvent.click(runAction);
+  finishRun();
 }
 
 function pool() {
@@ -21,7 +25,8 @@ function finishRun() {
 
 function rerun(times = 1) {
   for (let i = 0; i < times; i++) {
-    fireEvent.click(screen.getByRole("button", { name: /Re-run with latest data/ }));
+    // The selected playbook action and the custom CapEx action can share this label.
+    fireEvent.click(screen.getAllByRole("button", { name: /Re-run with latest data/ })[0]);
     finishRun();
   }
 }
@@ -34,15 +39,16 @@ function topUp() {
 }
 
 function useSevenGraceCredits() {
-  launch();
+  launch(); // 8 credits
   fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
   fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 15 cr/ }));
-  finishRun();
-  rerun(2);
+  finishRun(); // 15 credits
+  rerun(); // 15 credits
   fireEvent.click(screen.getByRole("button", { name: /^Run$/ }));
-  finishRun();
+  finishRun(); // 2 credits
   fireEvent.click(screen.getByRole("button", { name: /Re-run with latest data/ }));
-  finishRun();
+  finishRun(); // 2 credits for CapEx
+  rerun(); // 15 credits; exactly 7 credits use the Grace Buffer
 }
 
 function share() {
@@ -240,6 +246,7 @@ describe("Deal room prototype rules", () => {
   it("preserves a top-up made during a running workflow and ignores rapid run clicks", () => {
     fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
     fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK A/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 8 cr/ }));
     topUp();
     finishRun();
     expect(pool()).toHaveTextContent("142 / 150");
@@ -251,9 +258,9 @@ describe("Deal room prototype rules", () => {
     useSevenGraceCredits();
     topUp();
     expect(pool()).toHaveTextContent("100 / 150 (+7 Grace Buffer Used)");
-    fireEvent.click(screen.getByRole("button", { name: /Re-run with latest data/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Re-run with latest data/ })[0]);
     finishRun();
-    expect(pool()).toHaveTextContent("98 / 150 (+7 Grace Buffer Used)");
+    expect(pool()).toHaveTextContent("85 / 150 (+7 Grace Buffer Used)");
   });
 
   it("defaults to six companies, seven columns and CrowdStrike's 15.0x citation", () => {
@@ -355,7 +362,10 @@ describe("Deal room prototype rules", () => {
   it("does not run the mock VDR workflow when its demo connector is disabled", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Virtual Data Room (simulated)" }));
     fireEvent.click(screen.getByRole("button", { name: /Private Equity Associate/ }));
-    launch();
+    fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
+    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 15 cr/ }));
+    finishRun();
     expect(pool()).toHaveTextContent("50 / 50");
     expect(screen.getByText(/Select a playbook above to preview/)).toBeInTheDocument();
   });
