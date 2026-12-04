@@ -120,7 +120,9 @@ describe("Deal room prototype rules", () => {
     expect(capexRow).toHaveTextContent(`${capexCost} cr`);
     expect(within(capexRow).getByRole("button", { name: "Run" })).toBeInTheDocument();
     fireEvent.click(pool());
-    expect(screen.getByText(/Illustrative filing-research simulation/, { selector: "li" })).toHaveTextContent(`${capexCost} cr`);
+    expect(screen.getByRole("heading", { name: /Watchtower — Project Credit Meter/ })).toBeInTheDocument();
+    const capexUsageRow = screen.getAllByRole("listitem").find((item) => item.textContent?.includes("Illustrative filing-research simulation"));
+    expect(capexUsageRow).toHaveTextContent(`${capexCost} cr`);
   });
 
   it("uses explicit illustrative credit assumptions for each available playbook", () => {
