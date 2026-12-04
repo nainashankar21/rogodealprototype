@@ -4,6 +4,7 @@ import type { PlaybookId } from "./data";
 
 type Props = {
   project: string; persona: string; activePlaybook: PlaybookId | null;
+  activeStepIndex: number; onActiveStepChange: (index: number) => void;
   completedWorkflows: number; workflowSessionIds: number[]; sessionNumber: number;
   onStartNextSession: () => void; activeSeats: number; shares: number;
   auditClicks: number; stakeholderApproved: boolean;
@@ -34,10 +35,9 @@ const growthSteps = [
 ];
 
 export function GrowthLens(p: Props) {
-  const [activeStep, setActiveStep] = useState("sources");
   const [sessionStarted, setSessionStarted] = useState(false);
   const sessions = useMemo(() => new Set(p.workflowSessionIds).size, [p.workflowSessionIds]);
-  const selected = steps.find((step) => step.id === activeStep) ?? steps[0];
+  const selected = steps[p.activeStepIndex] ?? steps[0];
   const startSession = () => { p.onStartNextSession(); setSessionStarted(true); };
   return <section aria-label="PM Growth Lens" className="animate-in fade-in duration-300 space-y-6">
     <header className="rounded-xl border border-border bg-card p-5">
@@ -54,7 +54,7 @@ export function GrowthLens(p: Props) {
     <section aria-labelledby="product-decisions-heading">
       <div className="mb-3"><h2 id="product-decisions-heading" className="text-lg font-semibold">Product rationale by workflow step</h2><p className="mt-1 text-xs text-muted-foreground">Select a Deal Room step to see the specific analyst problem, product choice, intended outcome, and trade-off.</p></div>
       <div role="tablist" aria-label="Deal Room steps" className="mb-4 flex flex-wrap gap-2">
-        {steps.map((step) => <button key={step.id} role="tab" aria-selected={activeStep === step.id} onClick={() => setActiveStep(step.id)} className={`rounded-md border px-3 py-2 text-xs font-medium transition-colors ${activeStep === step.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"}`}>{step.label}</button>)}
+        {steps.map((step) => <button key={step.id} role="tab" aria-selected={selected.id === step.id} onClick={() => p.onActiveStepChange(steps.findIndex((item) => item.id === step.id))} className={`rounded-md border px-3 py-2 text-xs font-medium transition-colors ${activeStep === step.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"}`}>{step.label}</button>)}
       </div>
       <div className="mb-3 rounded-lg border border-border bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">{selected.intro}</div>
       <div className="grid gap-3 lg:grid-cols-2">
