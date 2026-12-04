@@ -109,6 +109,32 @@ export function DealRoom() {
   const activeSeats = 1 + team.filter((t) => t.on).length;
   const vpActive = team.some((t) => t.role === "Vice President" && t.on);
   const hasSuccessfulPlaybookRun = completedPlaybooks.size > 0;
+  // The invitation preview must represent the latest successfully generated output,
+  // not a playbook that was merely selected and never run.
+  const invitationPreview = useMemo(() => {
+    if (active === "vdr") return {
+      fileName: "Illustrative_VDR_Review.csv",
+      playbookLabel: PLAYBOOKS.find((p) => p.id === "vdr")?.label ?? "VDR review",
+      subtitle: "Illustrative mock agreement summaries · no source documents",
+      headers: ["Document", "Change of Control", "Portability", "Risk"],
+      rows: VDR.slice(0, 4).map((r) => [r.doc, r.coc, r.port, r.risk]),
+    };
+    if (active === "capex") return {
+      fileName: "Illustrative_CapEx_Comparison.csv",
+      playbookLabel: PLAYBOOKS.find((p) => p.id === "capex")?.label ?? "CapEx comparison",
+      subtitle: "Synthetic illustrative inputs · no source filing",
+      headers: ["Company", "FY24 CapEx ($B)", "FY25 CapEx ($B)", "YoY Change"],
+      rows: CAPEX.map((r) => [r.co, r.fy24.toFixed(2), r.fy25.toFixed(2), `+${((r.fy25 / r.fy24 - 1) * 100).toFixed(1)}%`]),
+    };
+    if (active === "comps") return {
+      fileName: "Illustrative_Comps_Preview.csv",
+      playbookLabel: PLAYBOOKS.find((p) => p.id === "comps")?.label ?? "Trading comps",
+      subtitle: "Illustrative demo values · no source link",
+      headers: ["Ticker", "EV ($B)", "EV / NTM Rev", "NTM EBITDA Margin"],
+      rows: COMPS.slice(0, 4).map((c) => [c.ticker, c.ev.toFixed(1), (c.ev / c.rev).toFixed(1) + "x", c.margin.toFixed(1) + "%"]),
+    };
+    return null;
+  }, [active]);
 
   useEffect(() => () => runTimers.current.forEach(clearTimeout), []);
 
@@ -528,23 +554,29 @@ export function DealRoom() {
 
               <div className="rounded-lg border border-border bg-card p-5">
                 <div className="font-semibold">Simulated Team Invitation Preview</div>
-                <div className="mt-4 overflow-hidden rounded-md border border-border font-mono text-xs">
-                  <div className="flex items-center gap-2 border-b border-border bg-primary px-3 py-1.5 text-primary-foreground"><FileSpreadsheet className="h-3.5 w-3.5" />Illustrative_Comps_Preview.csv</div>
-                  <div className="border-b border-border bg-muted px-3 py-1 text-muted-foreground">Illustrative demo values · no source link</div>
-                  <table className="w-full">
-                    <tbody>
-                      {[[ "", "A", "B", "C" ], [ "1", "Ticker", "EV ($B)", "EV/NTM Rev" ], ...COMPS.slice(0, 4).map((c, i) => [String(i + 2), c.ticker, c.ev.toFixed(1), (c.ev / c.rev).toFixed(1) + "x"])].map((row, i) => (
-                        <tr key={i} className={i === 0 ? "bg-muted text-muted-foreground" : ""}>
-                          {row.map((v, j) => <td key={j} className={`border border-border px-2 py-1 ${j === 0 ? "w-8 bg-muted text-center text-muted-foreground" : ""} ${i === 5 && j === 2 ? "bg-primary/10 ring-1 ring-primary" : ""}`}>{v}{i > 1 && j > 1 && <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-success" />}</td>)}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <div className="border-t border-border bg-card p-3 font-sans">
-                    <div className="text-xs font-medium">Cell selection opens a local demo provenance panel</div>
-                    <div className="mt-2 rounded border border-primary/30 bg-primary/5 px-3 py-2 text-xs">Simulated invite preview only: <span className="font-semibold">Join “{seatInfo.project}”</span>. Firm identity and access approval required in production.</div>
-                  </div>
-                </div>
+                {invitationPreview ? (
+                  <>
+                    <p className="mt-1 text-xs text-muted-foreground">Reflects the latest successfully generated output: {invitationPreview.playbookLabel}. A selection without execution does not change this preview.</p>
+                    <div className="mt-4 overflow-hidden rounded-md border border-border font-mono text-xs">
+                      <div className="flex items-center gap-2 border-b border-border bg-primary px-3 py-1.5 text-primary-foreground"><FileSpreadsheet className="h-3.5 w-3.5" />{invitationPreview.fileName}</div>
+                      <div className="border-b border-border bg-muted px-3 py-1 text-muted-foreground">{invitationPreview.subtitle}</div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full">
+                          <thead><tr className="bg-muted text-muted-foreground">{invitationPreview.headers.map((header) => <th key={header} className="border border-border px-2 py-1 text-left font-medium">{header}</th>)}</tr></thead>
+                          <tbody>{invitationPreview.rows.map((row, i) => (
+                            <tr key={i}>{row.map((value, j) => <td key={j} className="border border-border px-2 py-1">{value}</td>)}</tr>
+                          ))}</tbody>
+                        </table>
+                      </div>
+                      <div className="border-t border-border bg-card p-3 font-sans">
+                        <div className="text-xs font-medium">Illustrative output preview for the selected deal team</div>
+                        <div className="mt-2 rounded border border-primary/30 bg-primary/5 px-3 py-2 text-xs">Simulated invite preview only: <span className="font-semibold">Join “{seatInfo.project}”</span>. This preview contains the latest generated demo output; no real invitation or permissions are created.</div>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <p className="mt-4 text-sm text-muted-foreground">Run a playbook in Step 2 to generate an illustrative output for this preview.</p>
+                )}
                 <Button disabled={!vpActive || vpOpened} onClick={() => { setVpOpened(true); setStakeholderApproved(true); toast.success("Simulated VP review recorded locally. No real user was invited and no external approval occurred."); }}
                   className="mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50">
                   {vpOpened ? "VP review simulated ✓" : "Simulate VP Review & Approval"}
