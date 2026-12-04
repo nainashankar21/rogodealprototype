@@ -15,17 +15,11 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Upgrade npm to avoid runner's Arborist install crash
-        run: |
-          npm install --global npm@11.6.2
-          npm --version
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
       - name: Run regression tests
-        run: npm test
+        run: bun run test
       - name: Build production bundle
-        run: npm run build
+        run: bun run build

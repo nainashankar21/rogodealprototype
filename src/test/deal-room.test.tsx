@@ -178,7 +178,7 @@ describe("Deal room prototype rules", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Re-run$/ }));
     finishRun();
     expect(pool()).toHaveTextContent("0 / 50 (+25 Grace Buffer Used)");
-    expect(screen.getByRole("button", { name: /Pool depleted/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Demo Pool Depleted/ })).toBeEnabled();
     expect(screen.getByText("22 cr used")).toBeInTheDocument();
   });
 
@@ -193,9 +193,9 @@ describe("Deal room prototype rules", () => {
     finishRun();
     expect(pool()).toHaveTextContent("2 / 50 Credits Remaining");
     expect(screen.getAllByText("0 cr used")).toHaveLength(2);
-    fireEvent.click(screen.getByRole("button", { name: /Pool depleted/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Demo Pool Depleted/ }));
     expect(pool()).toHaveTextContent("102 / 150");
-    expect(screen.queryByRole("button", { name: /Pool depleted/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Demo Pool Depleted/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
     finishRun();
@@ -230,9 +230,11 @@ describe("Deal room prototype rules", () => {
     if (!crwd) throw new Error("Missing CrowdStrike row");
     expect(within(crwd).getAllByRole("cell")[3]).toHaveTextContent("15.0x");
     const inspector = screen.getByRole("complementary");
-    expect(inspector).toHaveTextContent("$86.9B");
-    expect(inspector).toHaveTextContent("$0.8B");
-    expect(inspector).toHaveTextContent("$3.5B");
+    fireEvent.click(within(crwd).getAllByLabelText("Inspect source value")[0]);
+    expect(inspector).toHaveTextContent("Market Capitalization ($86.9B)");
+    expect(inspector).toHaveTextContent("Debt ($0.8B)");
+    expect(inspector).toHaveTextContent("Cash & Short-Term Investments ($3.5B)");
+    expect(inspector).toHaveTextContent("= $84.2B");
     expect(screen.getByRole("button", { name: "Mark Reviewed (Local Demo)" })).toBeEnabled();
   });
 
@@ -252,7 +254,7 @@ describe("Deal room prototype rules", () => {
   });
 
   it("requires three seats, cross-group sharing, completed workflows, review actions and simulated senior approval", () => {
-    launch(); share(); addSeat(); crossGroup(); secondWorkflow(); reviewThreeCells(); simulateVpReview();
+    launch(); secondWorkflow(); reviewThreeCells(); share(); addSeat(); crossGroup(); simulateVpReview();
     fireEvent.click(screen.getByRole("button", { name: /View Pricing/ }));
     expect(triggerValue("Simulated Active Seats")).toHaveTextContent("3 seats");
     expect(triggerValue("Source Inspector Interactions")).toHaveTextContent("3 actions");
