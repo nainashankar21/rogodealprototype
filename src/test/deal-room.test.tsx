@@ -42,7 +42,21 @@ function useSevenGraceCredits() {
 }
 
 function share() {
-  fireEvent.click(screen.getByRole("button", { name: /Export Dynamic Workbook/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Continue to team simulation/ }));
+}
+
+function secondWorkflow() {
+  fireEvent.click(screen.getByRole("button", { name: /^Run$/ }));
+  finishRun();
+}
+
+function reviewThreeCells() {
+  const cells = screen.getAllByRole("button", { name: "Inspect source value" });
+  fireEvent.click(cells[0]); fireEvent.click(cells[1]); fireEvent.click(cells[2]);
+}
+
+function simulateVpReview() {
+  fireEvent.click(screen.getByRole("button", { name: /Simulate VP Review & Approval/ }));
 }
 
 function addSeat() {
@@ -219,44 +233,40 @@ describe("Deal room prototype rules", () => {
     expect(inspector).toHaveTextContent("$86.9B");
     expect(inspector).toHaveTextContent("$0.8B");
     expect(inspector).toHaveTextContent("$3.5B");
-    expect(screen.getByRole("button", { name: "Verify & Lock Cell" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Mark Reviewed (Local Demo)" })).toBeEnabled();
   });
 
   it("increments citation audits once when verifying and locking the selected cell", () => {
     launch();
-    fireEvent.click(screen.getByRole("button", { name: "Verify & Lock Cell" }));
-    expect(screen.getByRole("button", { name: "Verified & Locked" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Mark Reviewed (Local Demo)" }));
+    expect(screen.getByRole("button", { name: "Reviewed in Demo" })).toBeDisabled();
     fireEvent.click(pool());
-    expect(triggerValue("Citation Audit Clicks")).toHaveTextContent("17 clicks");
+    expect(triggerValue("Citation Review Actions")).toHaveTextContent("1 actions");
   });
 
   it("keeps the VDR sandbox active until its connection switch is turned off", () => {
-    const vdr = screen.getByRole("switch", { name: "Virtual Data Room (Intralinks / Datasite)" });
+    const vdr = screen.getByRole("switch", { name: "Virtual Data Room (simulated)" });
     expect(vdr).toHaveAttribute("aria-checked", "true");
     fireEvent.click(vdr);
     expect(vdr).toHaveAttribute("aria-checked", "false");
   });
 
-  it("qualifies with one added active seat and two shared groups, with at least 19 audits", () => {
-    launch();
-    share();
-    addSeat();
-    crossGroup();
+  it("requires three seats, cross-group sharing, completed workflows, review actions and simulated senior approval", () => {
+    launch(); share(); addSeat(); crossGroup(); secondWorkflow(); reviewThreeCells(); simulateVpReview();
     fireEvent.click(screen.getByRole("button", { name: /View Pricing/ }));
     expect(triggerValue("Active Deal Seats")).toHaveTextContent("3 seats");
-    expect(triggerValue("Citation Audit Clicks")).toHaveTextContent("19 clicks");
+    expect(triggerValue("Citation Review Actions")).toHaveTextContent("3 actions");
     expect(triggerValue("Cross-Group Workbook Shares")).toHaveTextContent("2 groups");
-    expect(screen.getByText("Enterprise Qualified:")).toBeInTheDocument();
+    expect(triggerValue("Completed Workflows")).toHaveTextContent("2 runs");
+    expect(triggerValue("Senior Stakeholder Review")).toHaveTextContent("Simulated");
+    expect(screen.getByText(/Demo expansion signals met/)).toBeInTheDocument();
   });
 
-  it("also qualifies when cross-group sharing happens before adding the seat", () => {
-    launch();
-    share();
-    crossGroup();
-    addSeat();
+  it("does not qualify until senior approval and repeat workflows are present", () => {
+    launch(); share(); crossGroup(); addSeat();
     fireEvent.click(pool());
-    expect(triggerValue("Citation Audit Clicks")).toHaveTextContent("19 clicks");
-    expect(screen.getByText("Enterprise Qualified:")).toBeInTheDocument();
+    expect(triggerValue("Active Deal Seats")).toHaveTextContent("2 seats");
+    expect(screen.queryByText(/Demo expansion signals met/)).not.toBeInTheDocument();
   });
 
   it("does not qualify from cross-group sharing without an added seat", () => {
@@ -264,8 +274,8 @@ describe("Deal room prototype rules", () => {
     share();
     crossGroup();
     fireEvent.click(pool());
-    expect(triggerValue("Active Deal Seats")).toHaveTextContent("2 seats");
-    expect(triggerValue("Citation Audit Clicks")).toHaveTextContent("16 clicks");
+    expect(triggerValue("Active Deal Seats")).toHaveTextContent("1 seats");
+    expect(triggerValue("Citation Review Actions")).toHaveTextContent("0 actions");
     expect(screen.queryByText("Enterprise Qualified:")).not.toBeInTheDocument();
   });
 });
