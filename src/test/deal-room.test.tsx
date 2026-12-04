@@ -254,7 +254,7 @@ describe("Deal room prototype rules", () => {
   it("requires three seats, cross-group sharing, completed workflows, review actions and simulated senior approval", () => {
     launch(); share(); addSeat(); crossGroup(); secondWorkflow(); reviewThreeCells(); simulateVpReview();
     fireEvent.click(screen.getByRole("button", { name: /View Pricing/ }));
-    expect(triggerValue("Active Deal Seats")).toHaveTextContent("3 seats");
+    expect(triggerValue("Simulated Active Seats")).toHaveTextContent("3 seats");
     expect(triggerValue("Citation Review Actions")).toHaveTextContent("3 actions");
     expect(triggerValue("Cross-Group Workbook Shares")).toHaveTextContent("2 groups");
     expect(triggerValue("Completed Workflows")).toHaveTextContent("2 runs");
@@ -265,7 +265,7 @@ describe("Deal room prototype rules", () => {
   it("does not qualify until senior approval and repeat workflows are present", () => {
     launch(); share(); crossGroup(); addSeat();
     fireEvent.click(pool());
-    expect(triggerValue("Active Deal Seats")).toHaveTextContent("2 seats");
+    expect(triggerValue("Simulated Active Seats")).toHaveTextContent("2 seats");
     expect(screen.queryByText(/Demo expansion signals met/)).not.toBeInTheDocument();
   });
 
@@ -274,9 +274,9 @@ describe("Deal room prototype rules", () => {
     share();
     crossGroup();
     fireEvent.click(pool());
-    expect(triggerValue("Active Deal Seats")).toHaveTextContent("1 seats");
+    expect(triggerValue("Simulated Active Seats")).toHaveTextContent("1 seats");
     expect(triggerValue("Citation Review Actions")).toHaveTextContent("0 actions");
-    expect(screen.queryByText("Enterprise Qualified:")).not.toBeInTheDocument();
+    expect(screen.queryByText("Demo Signals Met:")).not.toBeInTheDocument();
   });
   it("loads the PE-specific VDR workflow instead of defaulting to comps", () => {
     fireEvent.click(screen.getByRole("button", { name: /Private Equity Associate/ }));
