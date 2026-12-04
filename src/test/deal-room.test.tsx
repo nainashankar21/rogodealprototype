@@ -120,7 +120,7 @@ describe("Deal room prototype rules", () => {
     expect(capexRow).toHaveTextContent(`${capexCost} cr`);
     expect(within(capexRow).getByRole("button", { name: "Run" })).toBeInTheDocument();
     fireEvent.click(pool());
-    expect(screen.getByText("Illustrative filing-research simulation").parentElement).toHaveTextContent(`${capexCost} cr`);
+    expect(screen.getByText(/Illustrative filing-research simulation/, { selector: "li" })).toHaveTextContent(`${capexCost} cr`);
   });
 
   it("uses explicit illustrative credit assumptions for each available playbook", () => {
