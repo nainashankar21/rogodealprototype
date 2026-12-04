@@ -73,6 +73,7 @@ export function DealRoom() {
 
   const seatInfo = SEATS.find((s) => s.id === seat) ?? SEATS[0];
   const activeSeats = 1 + team.filter((t) => t.on).length;
+  const vpActive = team.some((t) => t.role === "Vice President" && t.on);
 
   useEffect(() => () => runTimers.current.forEach(clearTimeout), []);
 
@@ -406,7 +407,7 @@ export function DealRoom() {
                     <div key={i} className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm">
                       <span>{t.name}<span className="text-muted-foreground">, {t.role}</span></span>
                       <div className="flex items-center gap-2">
-                        <Toggle on={t.on} onChange={(v) => { if (t.role === "Vice President" && !v) setStakeholderApproved(false); setTeam((ts) => ts.map((x, j) => (j === i ? { ...x, on: v } : x))); }} label={t.name} />
+                        <Toggle on={t.on} onChange={(v) => { if (t.role === "Vice President" && !v) { setStakeholderApproved(false); setVpOpened(false); } setTeam((ts) => ts.map((x, j) => (j === i ? { ...x, on: v } : x))); }} label={t.name} />
                         {i > 0 && <button aria-label="Remove" onClick={() => { if (t.role === "Vice President") { setStakeholderApproved(false); setVpOpened(false); } setTeam((ts) => ts.filter((_, j) => j !== i)); }}><X className="h-4 w-4 text-muted-foreground" /></button>}
                       </div>
                     </div>
@@ -463,10 +464,12 @@ export function DealRoom() {
                     <div className="mt-2 rounded border border-primary/30 bg-primary/5 px-3 py-2 text-xs">Simulated invite preview only: <span className="font-semibold">Join “{seatInfo.project}”</span>. Firm identity and access approval required in production.</div>
                   </div>
                 </div>
-                <button disabled={vpOpened} onClick={() => { setVpOpened(true); setStakeholderApproved(true); setTeam((ts) => ts.some((t) => t.role === "Vice President") ? ts.map((t) => t.role === "Vice President" ? { ...t, on: true } : t) : [...ts, { name: "Marcus Vance", role: "Vice President", on: true }]); toast.success("Simulated VP review recorded locally. No real user was invited and no external approval occurred."); }}
-                  className="mt-4 w-full rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
+                <Button disabled={!vpActive || vpOpened} onClick={() => { setVpOpened(true); setStakeholderApproved(true); toast.success("Simulated VP review recorded locally. No real user was invited and no external approval occurred."); }}
+                  className="mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50">
                   {vpOpened ? "VP review simulated ✓" : "Simulate VP Review & Approval"}
-                </button>
+                </Button>
+                {!vpActive && <p className="mt-2 text-center text-xs text-muted-foreground">Add and enable a Vice President seat in Team Adoption Simulation to make this action available.</p>}
+                {vpActive && !vpOpened && <p className="mt-2 text-center text-xs text-muted-foreground">Simulated review only — no real approval is requested or recorded.</p>}
                 <button onClick={() => setDrawer(true)} className="mt-2 w-full rounded-md border border-border px-4 py-2 text-sm hover:bg-muted">View Pricing & Expansion Triggers</button>
                 <PmNote show={pm}>Hypothesis only: a secure workbook share could introduce colleagues to a deal workflow. This prototype does not create or sync an XLSX file, send invitations, or provide SSO.</PmNote>
               </div>
