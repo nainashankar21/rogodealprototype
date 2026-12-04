@@ -341,6 +341,7 @@ describe("Deal room prototype rules", () => {
 
   it("requires an active VP seat before enabling simulated VP review", () => {
     launch();
+    share();
     const review = screen.getByRole("button", { name: /Simulate VP Review & Approval/ });
     expect(review).toBeDisabled();
     expect(screen.getByText(/Add and enable a Vice President seat/)).toBeInTheDocument();
@@ -362,6 +363,7 @@ describe("Deal room prototype rules", () => {
 
   it("adds Leveraged Finance only after explicit simulated confirmation and updates Watchtower", () => {
     launch();
+    share();
     fireEvent.click(screen.getByRole("button", { name: /Loop in Leveraged Finance Group/ }));
     expect(screen.getByRole("dialog", { name: "Simulate group access" })).toHaveTextContent("Read & Audit View");
     expect(screen.getByText(/no invitation is sent and no real permissions/)).toBeInTheDocument();
