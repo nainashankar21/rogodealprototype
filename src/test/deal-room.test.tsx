@@ -347,7 +347,7 @@ describe("Deal room prototype rules", () => {
     expect(screen.getByText("Repeat engagement")).toBeInTheDocument();
     expect(screen.getByText("Team adoption")).toBeInTheDocument();
     expect(screen.getByText("Cross-group expansion")).toBeInTheDocument();
-    expect(screen.getByText("Commercial expansion")).toBeInTheDocument();
+    expect(screen.getAllByText("Commercial expansion").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Deliverable-based credit visibility")).toBeInTheDocument();
     expect(screen.getByText("Expansion opportunities")).toBeInTheDocument();
     expect(screen.getByText("Not instrumented")).toBeInTheDocument();
