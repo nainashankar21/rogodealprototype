@@ -303,11 +303,19 @@ describe("Deal room prototype rules", () => {
     expect(triggerValue("Source Inspector Interactions")).toHaveTextContent("1 actions");
   });
 
-  it("keeps the VDR sandbox active until its connection switch is turned off", () => {
-    const vdr = screen.getByRole("switch", { name: "Virtual Data Room (simulated)" });
-    expect(vdr).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(vdr);
-    expect(vdr).toHaveAttribute("aria-checked", "false");
+  it("presents workspace capabilities as available demo workflows, not incomplete integrations", () => {
+    expect(screen.getByRole("heading", { name: "Deal workspace capabilities" })).toBeInTheDocument();
+    expect(screen.getByText("Demo environment")).toBeInTheDocument();
+    expect(screen.getByText("Illustrative data · No live integrations")).toBeInTheDocument();
+    expect(screen.getByText("Virtual Data Room")).toBeInTheDocument();
+    expect(screen.getByText("Demo workspace")).toBeInTheDocument();
+    expect(screen.getByText("SEC Filing Research")).toBeInTheDocument();
+    expect(screen.getByText("Demo workflow")).toBeInTheDocument();
+    expect(screen.getByText("Spreadsheet Export")).toBeInTheDocument();
+    expect(screen.getByText("CSV preview")).toBeInTheDocument();
+    expect(screen.getByText(/All data is synthetic/)).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: /Virtual Data Room|SEC Filing Research|Spreadsheet Export/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/No EDGAR feed|No Excel add-in|not connected to a VDR/i)).not.toBeInTheDocument();
   });
 
   it("requires three seats, cross-group sharing, completed workflows, review actions and simulated senior approval", () => {
@@ -363,15 +371,14 @@ describe("Deal room prototype rules", () => {
     expect(screen.getByText("Configure your deal workspace")).toBeInTheDocument();
   });
 
-  it("does not run the mock VDR workflow when its demo connector is disabled", () => {
-    fireEvent.click(screen.getByRole("switch", { name: "Virtual Data Room (simulated)" }));
+  it("keeps demo playbooks runnable without pretending a live connector must be enabled", () => {
     fireEvent.click(screen.getByRole("button", { name: /Private Equity Associate/ }));
     fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
     fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
     fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 15 cr/ }));
     finishRun();
-    expect(pool()).toHaveTextContent("50 / 50");
-    expect(screen.getByText(/Select a playbook above to preview/)).toBeInTheDocument();
+    expect(pool()).toHaveTextContent("35 / 50");
+    expect(screen.getByRole("table")).toHaveTextContent("2024 First Lien Term Loan");
   });
 
   it("opens a dedicated Growth Lens with an executive readout, evidence-based stages, and experiment framework", () => {
