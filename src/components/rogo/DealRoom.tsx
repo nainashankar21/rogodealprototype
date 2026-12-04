@@ -456,7 +456,7 @@ function highlight(text: string, h: string) {
 function DataCell({ k, sel, locked, onPick, right, children }: { k: string; sel: string | null; locked: Set<string>; onPick: (k: string) => void; right?: boolean; children: React.ReactNode }) {
   const on = sel === k;
   return (
-    <td role="button" tabIndex={0} aria-label="Inspect source value" onClick={() => onPick(k)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick(k); } }} className={`relative cursor-pointer px-3 py-2.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${right ? "text-right font-mono tabular-nums" : ""} ${on ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>
+    <td tabIndex={0} aria-label="Inspect source value" onClick={() => onPick(k)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick(k); } }} className={`relative cursor-pointer px-3 py-2.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${right ? "text-right font-mono tabular-nums" : ""} ${on ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>
       {children}
       {locked.has(k) ? <Lock className={`absolute right-0.5 top-0.5 h-2.5 w-2.5 ${on ? "" : "text-success"}`} /> : <span className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${on ? "bg-primary-foreground" : "bg-success"}`} />}
     </td>
