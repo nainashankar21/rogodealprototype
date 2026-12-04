@@ -45,21 +45,17 @@ export function DealRoom() {
   const [usage, setUsage] = useState<Record<PlaybookId, number>>({ comps: 0, vdr: 0, capex: 0 });
   const [cell, setCell] = useState<string | null>(null);
   const [locked, setLocked] = useState<Set<string>>(new Set());
-  const [auditClicks, setAuditClicks] = useState(16);
+  const [auditClicks, setAuditClicks] = useState(0);
   const [overdraft, setOverdraft] = useState(true);
-  const [team, setTeam] = useState<{ name: string; role: string; on: boolean }[]>([
-    { name: "Marcus Vance", role: "VP — TMT Coverage", on: true },
-  ]);
+  const [team, setTeam] = useState<{ name: string; role: string; on: boolean }[]>([]);
   const [vpOpened, setVpOpened] = useState(false);
   const [shares, setShares] = useState(1);
+  const [completedWorkflows, setCompletedWorkflows] = useState(0);
+  const [stakeholderApproved, setStakeholderApproved] = useState(false);
 
   const seatInfo = SEATS.find((s) => s.id === seat) ?? SEATS[0];
   const activeSeats = 1 + team.filter((t) => t.on).length;
-  const expansionReady = team.slice(1).some((t) => t.on) && activeSeats >= 3 && shares >= 2;
-
-  useEffect(() => {
-    if (expansionReady) setAuditClicks((n) => Math.max(n, 19));
-  }, [expansionReady]);
+  const expansionReady = team.filter((t) => t.on).length >= 2 && activeSeats >= 3 && shares >= 2 && completedWorkflows >= 2 && stakeholderApproved;
 
   useEffect(() => () => runTimers.current.forEach(clearTimeout), []);
 
@@ -84,6 +80,7 @@ export function DealRoom() {
     runTimers.current.push(setTimeout(() => {
       runInFlight.current = false;
       setRunning(null);
+      setCompletedWorkflows((n) => n + 1);
       toast.success(graceNeeded > 0 ? `${pb.credits} credits used · ${graceNeeded} from grace buffer` : `${pb.credits} credits deducted from project pool`);
     }, 650));
   }
@@ -105,13 +102,13 @@ export function DealRoom() {
     const [kind, a, b] = cell.split(":");
     if (kind === "c") { const c = COMPS[Number(a)]; return c ? compCitation(c, b as CompCol) : null; }
     if (kind === "v") { const r = VDR[Number(a)]; return r ? vdrCitation(r, b as (typeof VDR_COLS)[number]) : null; }
-    if (kind === "x") { const r = CAPEX[Number(a)]; return r ? { source: `${r.co.split(" (")[0]} — ${r.note}`, highlight: `$${r.fy25.toFixed(2)}B`, excerpt: `Purchases of property and equipment attributable to AI infrastructure were $${r.fy25.toFixed(2)} billion in fiscal 2025 compared to $${r.fy24.toFixed(2)} billion in fiscal 2024.`, formula: `Δ YoY = $${r.fy25.toFixed(2)}B ÷ $${r.fy24.toFixed(2)}B − 1 = ${((r.fy25 / r.fy24 - 1) * 100).toFixed(1)}%` } : null; }
+    if (kind === "x") { const r = CAPEX[Number(a)]; return r ? { source: "Illustrative demo dataset — source filing not attached", highlight: b === "a" ? `${r.fy24.toFixed(2)}B` : `${r.fy25.toFixed(2)}B`, excerpt: "Synthetic demo values only. No filing excerpt, AI attribution, or audited CapEx classification is attached. Do not use for investment or diligence decisions.", formula: `Illustrative change = (${r.fy25.toFixed(2)}B ÷ ${r.fy24.toFixed(2)}B) − 1 = ${((r.fy25 / r.fy24 - 1) * 100).toFixed(1)}% (inputs unverified)` } : null; }
     return null;
   }, [cell]);
 
   const go = (s: number) => {
     setStep(s);
-    if (s === 1 && !active) run("comps");
+    if (s === 1 && !active) run(seatInfo.playbook);
   };
 
   function verifyCell() {
@@ -160,10 +157,10 @@ export function DealRoom() {
         {step === 0 && (
           <section className="animate-in fade-in duration-300">
             <h1 className="text-2xl font-semibold tracking-tight">Configure your deal workspace</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Select your seat to preload institutional playbooks and bypass IT provisioning bottlenecks.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Select a role to preview a tailored workflow in a simulated environment. Production data access requires firm approval.</p>
             <div className="mt-6 grid gap-4 md:grid-cols-3">
               {SEATS.map((s) => (
-                <button key={s.id} onClick={() => setSeat(s.id)} className={`rounded-lg border bg-card p-5 text-left transition-all hover:shadow-md ${seat === s.id ? "border-primary ring-1 ring-primary" : "border-border"}`}>
+                <button key={s.id} onClick={() => { setSeat(s.id); setActive(null); setCell(null); setLocked(new Set()); setCompletedWorkflows(0); setStakeholderApproved(false); }} className={`rounded-lg border bg-card p-5 text-left transition-all hover:shadow-md ${seat === s.id ? "border-primary ring-1 ring-primary" : "border-border"}`}>
                   <div className="flex items-center justify-between">
                     <span className="font-semibold">{s.title}</span>
                     {seat === s.id && <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-3 w-3" /></span>}
@@ -198,7 +195,7 @@ export function DealRoom() {
                 </div>
               ))}
               <div className="flex items-center gap-2 bg-muted/50 px-5 py-3 text-xs italic text-muted-foreground">
-                <ShieldCheck className="h-4 w-4 text-success" />Zero-retention enterprise enclave • Model training disabled • Cell-level audit trail enforced.
+                <ShieldCheck className="h-4 w-4 text-success" />DEMO ONLY: no authentication, firm SSO, production connector, retention control, model-training control, or server-side audit log is implemented. Do not upload confidential, MNPI, personal, or client data.
               </div>
             </div>
             <PmNote show={pm}>A sandbox VDR decouples first value from the 2–6 week IT/SSO provisioning cycle. Real-data connection becomes an expansion step, not an activation blocker.</PmNote>
@@ -330,13 +327,13 @@ export function DealRoom() {
                     <div className="font-mono text-[11px] text-muted-foreground">{locked.size} cell{locked.size === 1 ? "" : "s"} signed off · {auditClicks} audit clicks this deal</div>
                   </div>
                 )}
-                <PmNote show={pm}>Citation clicks are the leading trust signal: teams with &gt;15 audit clicks in week 1 convert to paid pools at materially higher rates. Every click is instrumented.</PmNote>
+                <PmNote show={pm}>Audit interactions are local demo events only. No conversion correlation is established. Validate hypotheses with instrumented cohorts before making causal claims.</PmNote>
               </aside>
             </div>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-5 py-3">
-              <span className="text-xs text-muted-foreground">Workbook embeds live <span className="font-mono">=ROGO.CITE()</span> links for every cell.</span>
-              <Button onClick={() => go(2)} className="h-auto whitespace-normal rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Export Dynamic Workbook (.xlsx) & Share with Deal Team →</Button>
+              <span className="text-xs text-muted-foreground">Static CSV preview only; no live workbook, formula sync, or sharing integration is connected.</span>
+              <Button onClick={() => go(2)} className="h-auto whitespace-normal rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Continue to team simulation →</Button>
             </div>
           </section>
         )}
@@ -401,12 +398,12 @@ export function DealRoom() {
                   </table>
                   <div className="border-t border-border bg-card p-3 font-sans">
                     <div className="text-xs font-medium">Clicked B5 → Rogo citation requires a deal seat</div>
-                    <div className="mt-2 rounded border border-primary/30 bg-primary/5 px-3 py-2 text-xs">1-click SSO: <span className="font-semibold">Join “{seatInfo.project}”</span> — no IT ticket required.</div>
+                    <div className="mt-2 rounded border border-primary/30 bg-primary/5 px-3 py-2 text-xs">Simulated invite preview only: <span className="font-semibold">Join “{seatInfo.project}”</span>. Firm identity and access approval required in production.</div>
                   </div>
                 </div>
-                <button disabled={vpOpened} onClick={() => { setVpOpened(true); setAuditClicks((n) => n + 3); setTeam((ts) => ts.map((t, i) => (i === 0 ? { ...t, on: true } : t))); toast.success("Marcus Vance (VP) opened Project_Titan_Comps_v1.xlsx and verified 3 citations — +1 Active Deal Seat"); }}
+                <button disabled={vpOpened} onClick={() => { setVpOpened(true); setStakeholderApproved(true); setTeam((ts) => ts.some((t) => t.name === "Marcus Vance") ? ts : [...ts, { name: "Marcus Vance", role: "VP — simulated reviewer", on: true }]); toast.success("Simulated VP review recorded locally. No real user was invited and no external approval occurred."); }}
                   className="mt-4 w-full rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
-                  {vpOpened ? "VP activated ✓" : "Simulate VP Opening Workbook"}
+                  {vpOpened ? "VP activated ✓" : "Simulate VP Review & Approval"}
                 </button>
                 <button onClick={() => setDrawer(true)} className="mt-2 w-full rounded-md border border-border px-4 py-2 text-sm hover:bg-muted">View Pricing & Expansion Triggers</button>
                 <PmNote show={pm}>The .xlsx is the viral vector: it travels by email to people who never saw Rogo, and every =ROGO.CITE() cell is an in-context activation prompt.</PmNote>
