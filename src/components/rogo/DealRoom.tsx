@@ -52,7 +52,6 @@ export function DealRoom() {
   const runTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [drawer, setDrawer] = useState(false);
   const [seat, setSeat] = useState<Seat>("ib");
-  const [conn, setConn] = useState({ vdr: true, sec: true, xl: true });
   const [active, setActive] = useState<PlaybookId | null>(null);
   const [selectedPlaybook, setSelectedPlaybook] = useState<PlaybookId>("comps");
   const [completedPlaybooks, setCompletedPlaybooks] = useState<Set<PlaybookId>>(new Set());
@@ -79,8 +78,6 @@ export function DealRoom() {
     const pb = PLAYBOOKS.find((p) => p.id === id);
     if (runInFlight.current || !pb) return;
     if (completedPlaybooks.has(id) && !rerun) { setSelectedPlaybook(id); setActive(id); setCell(null); return; }
-    if (id === "vdr" && !conn.vdr) { toast.error("Demo VDR connector is disabled. Re-enable it to run this mock workflow."); return; }
-    if ((id === "comps" || id === "capex") && !conn.sec) { toast.error("Demo filing-research placeholder is disabled. Re-enable it to run this illustrative workflow."); return; }
     const graceNeeded = Math.max(0, pb.credits - remainingCredits);
     if (graceNeeded > 0 && (!overdraft || graceCreditsUsed + graceNeeded > 25)) {
       setPoolDepleted(true);
@@ -136,7 +133,7 @@ export function DealRoom() {
   function resetDemo() {
     runTimers.current.forEach(clearTimeout); runTimers.current = []; runInFlight.current = false;
     setStep(0); setPm(false); setRemainingCredits(POOL); setTotalPoolCredits(POOL); setGraceCreditsUsed(0); setPoolDepleted(false);
-    setDrawer(false); setSeat("ib"); setConn({ vdr: true, sec: true, xl: true }); setActive(null); setSelectedPlaybook("comps"); setCompletedPlaybooks(new Set()); setRunning(null);
+    setDrawer(false); setSeat("ib"); setActive(null); setSelectedPlaybook("comps"); setCompletedPlaybooks(new Set()); setRunning(null);
     setUsage({ comps: 0, vdr: 0, capex: 0 }); setCell(null); setLocked(new Set()); setAuditClicks(0); setOverdraft(true);
     setTeam([]); setVpOpened(false); setShares(1); setCompletedWorkflows(0); setStakeholderApproved(false); setSessionNumber(1); setWorkflowSessionIds([]);
   }
@@ -210,27 +207,35 @@ export function DealRoom() {
             </div>
             <PmNote show={pm}>Role-based starting points may reduce time to first useful workflow. This is a product hypothesis; no retention cohort data is connected to this prototype.</PmNote>
 
-            <div className="mt-8 rounded-lg border border-border bg-card">
-              <div className="border-b border-border px-5 py-3 text-sm font-semibold">Data & tool connections</div>
-              {[
-                { k: "vdr" as const, icon: Database, name: "Virtual Data Room (simulated)", status: conn.vdr ? "Demo dataset loaded — not connected to a VDR" : "Demo connector disabled", pending: true },
-                { k: "sec" as const, icon: FileText, name: "SEC filing research (not connected)", status: "No EDGAR feed or filings are connected", pending: true },
-                { k: "xl" as const, icon: FileSpreadsheet, name: "Spreadsheet export (CSV demo only)", status: "No Excel add-in or live formula sync", pending: true },
-              ].map((c) => (
-                <div key={c.k} className="flex flex-wrap items-center gap-4 border-b border-border px-5 py-4 last:border-0">
-                  <c.icon className="h-5 w-5 shrink-0 text-primary" />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium">{c.name}</div>
-                    <span className={`mt-1 inline-block rounded-full px-2 py-0.5 font-mono text-[11px] ${c.pending ? "bg-warning/10 text-warning" : !conn[c.k] ? "bg-muted text-muted-foreground" : "bg-success/10 text-success"}`}>{conn[c.k] || c.k === "vdr" ? c.status : "Disconnected"}</span>
-                  </div>
-                  {c.k === "vdr" && <span className="text-xs text-warning">Simulated only</span>}
-                  <Toggle on={conn[c.k]} onChange={(v) => setConn((p) => ({ ...p, [c.k]: v }))} label={c.name} />
+            <section aria-labelledby="workspace-capabilities-heading" className="mt-8 overflow-hidden rounded-lg border border-border bg-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+                <div>
+                  <h2 id="workspace-capabilities-heading" className="text-sm font-semibold">Deal workspace capabilities</h2>
+                  <p className="mt-1 text-xs text-muted-foreground">Illustrative data · No live integrations</p>
                 </div>
-              ))}
-              <div className="flex items-center gap-2 bg-muted/50 px-5 py-3 text-xs italic text-muted-foreground">
-                <ShieldCheck className="h-4 w-4 text-success" />DEMO ONLY: no authentication, firm SSO, production connector, retention control, model-training control, or server-side audit log is implemented. Do not upload confidential, MNPI, personal, or client data.
+                <span className="inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground">Demo environment</span>
               </div>
-            </div>
+              <div className="grid gap-3 p-4 md:grid-cols-3">
+                {[
+                  { icon: Database, name: "Virtual Data Room", badge: "Demo workspace", description: "Explore illustrative deal documents and diligence materials." },
+                  { icon: FileText, name: "SEC Filing Research", badge: "Demo workflow", description: "Preview filing-research workflows using synthetic examples. No live EDGAR retrieval." },
+                  { icon: FileSpreadsheet, name: "Spreadsheet Export", badge: "CSV preview", description: "Export illustrative outputs as CSV. No live Excel integration or formula synchronization." },
+                ].map((capability) => (
+                  <article key={capability.name} className="flex min-w-0 flex-col rounded-md border border-border bg-background/60 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <capability.icon aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
+                      <span className="inline-flex shrink-0 items-center rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">{capability.badge}</span>
+                    </div>
+                    <h3 className="mt-3 text-sm font-semibold">{capability.name}</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{capability.description}</p>
+                  </article>
+                ))}
+              </div>
+              <div className="flex items-center gap-2 border-t border-border bg-muted/40 px-5 py-3 text-xs text-muted-foreground">
+                <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
+                All data is synthetic. No external services or live financial data are connected.
+              </div>
+            </section>
             <PmNote show={pm}>A synthetic sandbox can demonstrate workflow value before provisioning. It does not establish production security, data access, or connector readiness.</PmNote>
             <div className="mt-6 flex justify-end">
               <button onClick={() => go(1)} className="rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Launch Deal Workspace →</button>
