@@ -10,7 +10,7 @@ export type PlaybookId = "comps" | "vdr" | "capex";
 export const PLAYBOOKS: { id: PlaybookId; label: string; credits: number; trace: string[] }[] = [
   { id: "comps", label: "Preview 6-Company Enterprise SaaS Trading Comps (Illustrative Data)", credits: 8, trace: ["Loading synthetic comps inputs...", "Calculating illustrative multiples and margins...", "Displaying provenance warnings for demo values..."] },
   { id: "vdr", label: "Preview Mock Change-of-Control & Debt Basket Review (Illustrative Data)", credits: 15, trace: ["Loading fictional agreement summaries...", "Displaying unverified mock clause and covenant fields...", "Flagging need for full-document legal review..."] },
-  { id: "capex", label: "Compare Illustrative FY24 vs. FY25 CapEx Inputs (Unverified)", credits: 2, trace: ["Loading synthetic FY24 and FY25 inputs...", "Displaying unverified CapEx attribution assumptions...", "Displaying source-unavailable warnings..."] },
+  { id: "capex", label: "Compare Illustrative FY24 vs. FY25 CapEx Inputs (Synthetic Demo Data · No Source Filing)", credits: 2, trace: ["Loading synthetic FY24 and FY25 inputs...", "Displaying synthetic CapEx assumptions with no source filing or AI attribution...", "Displaying source-unavailable warnings..."] },
 ];
 
 export interface Citation { source: string; excerpt: string; highlight: string; formula: string; classification?: string; period?: string }
