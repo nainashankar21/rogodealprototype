@@ -73,6 +73,8 @@ export function DealRoom() {
   function run(id: PlaybookId, rerun = false) {
     const pb = PLAYBOOKS.find((p) => p.id === id);
     if (runInFlight.current || !pb || (active === id && !rerun)) return;
+    if (id === "vdr" && !conn.vdr) { toast.error("Demo VDR connector is disabled. Re-enable it to run this mock workflow."); return; }
+    if ((id === "comps" || id === "capex") && !conn.sec) { toast.error("Demo filing-research placeholder is disabled. Re-enable it to run this illustrative workflow."); return; }
     const graceNeeded = Math.max(0, pb.credits - remainingCredits);
     if (graceNeeded > 0 && (!overdraft || graceCreditsUsed + graceNeeded > 25)) {
       setPoolDepleted(true);
