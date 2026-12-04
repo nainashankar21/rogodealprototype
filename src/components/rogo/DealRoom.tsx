@@ -505,6 +505,7 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
     { l: "Senior Stakeholder Review", v: stakeholderApproved ? "Simulated" : "Not recorded", ok: stakeholderApproved, t: "Local VP review simulation; not a real approval" },
   ];
   const qualified = seats >= 3 && shares >= 2 && clicks >= 3 && completedWorkflows >= 2 && stakeholderApproved;
+  const [expansionRequested, setExpansionRequested] = useState(false);
   const stages = [
     { label: "Individual activation", detail: "At least one completed workflow in this local demo.", met: completedWorkflows >= 1, instrumented: true },
     { label: "Repeat-workflow activity", detail: "At least two completed demo runs; this does not represent separate sessions or retained usage.", met: completedWorkflows >= 2, instrumented: true },
@@ -524,8 +525,8 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
         <div className={`mt-2 font-mono text-xs ${graceCreditsUsed > 0 ? "text-grace" : "text-muted-foreground"}`}>
           {remainingCredits} / {totalPoolCredits} Credits Remaining{graceCreditsUsed > 0 && ` · ${graceCreditsUsed} / 25 Grace Buffer Used`}
         </div>
-        {(poolDepleted || remainingCredits === 0) && <Button variant="outline" onClick={topUp} className="mt-3 h-auto w-full whitespace-normal border-grace/40 bg-grace/5 py-2 text-grace">
-          <Plus className="h-4 w-4" />Demo Pool Depleted — simulate +100 credits
+        {(poolDepleted || remainingCredits === 0) && <Button variant="outline" onClick={() => setExpansionRequested(true)} className="mt-3 h-auto w-full whitespace-normal border-grace/40 bg-grace/5 py-2 text-grace">
+          <Plus className="h-4 w-4" />Request admin-approved pool expansion (+100 credits)
         </Button>}
         <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-muted">
           {parts.map((p) => <div key={p.l} className={`${p.c} transition-all`} style={{ width: `${(p.v / total) * 100}%` }} />)}
@@ -540,7 +541,15 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
           </div>
           <div className={`mt-1 font-mono text-xs ${overdraft ? "text-success" : "text-muted-foreground"}`}>{overdraft ? "Demo grace buffer enabled (+25 simulated credits)" : "Hard stop at 0 credits"}</div>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">A hard paywall mid-deal — at 1 AM before a bid deadline — destroys trust in the tool that the analyst just staked their model on. Grace credits keep work flowing; this local simulation has no billing, invoice, payment authorization, or post-deal reconciliation.</p>
-          <Button onClick={topUp} className="mt-3 h-auto w-full whitespace-normal rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Simulate 1-Click Deal Pool Top-Up (+100 Credits)</Button>
+          <Button onClick={() => setExpansionRequested(true)} className="mt-3 h-auto w-full whitespace-normal rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Simulate Admin-Approved Pool Expansion (+100 Credits)</Button>
+          {expansionRequested && <div className="mt-3 rounded-md border border-grace/40 bg-grace/5 p-3" role="status">
+            <div className="text-sm font-semibold">Pool expansion request · +100 credits</div>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">In a real enterprise workflow, the project owner or account administrator would review this request before the allocation changes. This prototype simulates that approval locally; no actual administrator, billing system, or payment service is connected.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button onClick={() => { topUp(); setExpansionRequested(false); }} className="h-auto whitespace-normal px-3 py-2 text-xs">Simulate admin approval · add 100 credits</Button>
+              <Button variant="outline" onClick={() => setExpansionRequested(false)} className="h-auto px-3 py-2 text-xs">Cancel request</Button>
+            </div>
+          </div>}
         </div>
         <div className="mt-6">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-warning">Growth PM View · Expansion Hypotheses</div>
