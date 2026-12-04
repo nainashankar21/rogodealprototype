@@ -241,7 +241,7 @@ describe("Deal room prototype rules", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mark Reviewed (Local Demo)" }));
     expect(screen.getByRole("button", { name: "Reviewed in Demo" })).toBeDisabled();
     fireEvent.click(pool());
-    expect(triggerValue("Citation Review Actions")).toHaveTextContent("1 actions");
+    expect(triggerValue("Source Inspector Interactions")).toHaveTextContent("1 actions");
   });
 
   it("keeps the VDR sandbox active until its connection switch is turned off", () => {
@@ -255,7 +255,7 @@ describe("Deal room prototype rules", () => {
     launch(); share(); addSeat(); crossGroup(); secondWorkflow(); reviewThreeCells(); simulateVpReview();
     fireEvent.click(screen.getByRole("button", { name: /View Pricing/ }));
     expect(triggerValue("Simulated Active Seats")).toHaveTextContent("3 seats");
-    expect(triggerValue("Citation Review Actions")).toHaveTextContent("3 actions");
+    expect(triggerValue("Source Inspector Interactions")).toHaveTextContent("3 actions");
     expect(triggerValue("Cross-Group Workbook Shares")).toHaveTextContent("2 groups");
     expect(triggerValue("Completed Workflows")).toHaveTextContent("2 runs");
     expect(triggerValue("Senior Stakeholder Review")).toHaveTextContent("Simulated");
@@ -275,7 +275,7 @@ describe("Deal room prototype rules", () => {
     crossGroup();
     fireEvent.click(pool());
     expect(triggerValue("Simulated Active Seats")).toHaveTextContent("1 seats");
-    expect(triggerValue("Citation Review Actions")).toHaveTextContent("0 actions");
+    expect(triggerValue("Source Inspector Interactions")).toHaveTextContent("0 actions");
     expect(screen.queryByText("Demo Signals Met:")).not.toBeInTheDocument();
   });
   it("loads the PE-specific VDR workflow instead of defaulting to comps", () => {
