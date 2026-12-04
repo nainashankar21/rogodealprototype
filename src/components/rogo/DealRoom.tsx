@@ -361,12 +361,12 @@ export function DealRoom() {
 
         {step === 2 && (
           <section className="animate-in fade-in duration-300">
-            <h1 className="text-2xl font-semibold tracking-tight">Share live-updating workbook with your deal team</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Preview simulated team adoption</h1>
             <div className="mt-6 grid gap-5 lg:grid-cols-2">
               <div className="rounded-lg border border-border bg-card p-5">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold">Deal-Team Seat Multiplier</span>
-                  <span className="font-mono text-xs text-success">Deal Team Activation: {activeSeats} / 5 Seats Active</span>
+                  <span className="font-semibold">Team Adoption Simulation</span>
+                  <span className="font-mono text-xs text-success">Simulated active seats: {activeSeats} / 5</span>
                 </div>
                 <div className="mt-3 h-1.5 rounded-full bg-muted"><div className="h-full rounded-full bg-success transition-all" style={{ width: `${(activeSeats / 5) * 100}%` }} /></div>
                 <div className="mt-4 space-y-2">
@@ -424,7 +424,7 @@ export function DealRoom() {
                 </div>
                 <button disabled={vpOpened} onClick={() => { setVpOpened(true); setStakeholderApproved(true); setTeam((ts) => ts.some((t) => t.role === "Vice President") ? ts : [...ts, { name: "Marcus Vance", role: "Vice President", on: true }]); toast.success("Simulated VP review recorded locally. No real user was invited and no external approval occurred."); }}
                   className="mt-4 w-full rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
-                  {vpOpened ? "VP activated ✓" : "Simulate VP Review & Approval"}
+                  {vpOpened ? "VP review simulated ✓" : "Simulate VP Review & Approval"}
                 </button>
                 <button onClick={() => setDrawer(true)} className="mt-2 w-full rounded-md border border-border px-4 py-2 text-sm hover:bg-muted">View Pricing & Expansion Triggers</button>
                 <PmNote show={pm}>Hypothesis only: a secure workbook share could introduce colleagues to a deal workflow. This prototype does not create or sync an XLSX file, send invitations, or provide SSO.</PmNote>
@@ -503,15 +503,15 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
         </ul>
         <div className="mt-6 rounded-lg border border-border p-4">
           <div className="flex items-center justify-between gap-3">
-            <div className="text-sm font-semibold">Never Block a Banker at 1 AM</div>
+            <div className="text-sm font-semibold">Grace Buffer Simulation</div>
             <Toggle on={overdraft} onChange={setOverdraft} label="Auto-Buffer Overdraft" />
           </div>
-          <div className={`mt-1 font-mono text-xs ${overdraft ? "text-success" : "text-muted-foreground"}`}>{overdraft ? "Auto-Buffer Overdraft Active (+25 Grace Credits)" : "Hard stop at 0 credits"}</div>
+          <div className={`mt-1 font-mono text-xs ${overdraft ? "text-success" : "text-muted-foreground"}`}>{overdraft ? "Demo grace buffer enabled (+25 simulated credits)" : "Hard stop at 0 credits"}</div>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">A hard paywall mid-deal — at 1 AM before a bid deadline — destroys trust in the tool that the analyst just staked their model on. Grace credits keep work flowing; this local simulation has no billing, invoice, payment authorization, or post-deal reconciliation.</p>
           <Button onClick={topUp} className="mt-3 h-auto w-full whitespace-normal rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Simulate 1-Click Deal Pool Top-Up (+100 Credits)</Button>
         </div>
         <div className="mt-6">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-warning">Growth PM View · Enterprise Land-and-Expand Triggers</div>
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-warning">Growth PM View · Expansion Hypotheses</div>
           <div className="mt-3 divide-y divide-border rounded-lg border border-border">
             {checks.map((c) => (
               <div key={c.l} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
