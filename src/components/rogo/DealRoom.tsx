@@ -449,7 +449,6 @@ export function DealRoom() {
             </div>
           </section>
         )}
-        </>
         </>}
       </main>
 
