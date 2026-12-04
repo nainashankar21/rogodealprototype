@@ -1,0 +1,6 @@
+# Prototype refinements
+- [x] Default to comps on Step 2 with CrowdStrike multiple citation selected and working audit lock.
+- [x] Correct the 50-credit starting pool and per-run deductions.
+- [x] Align VDR toggle state and label.
+- [x] Add cross-group sharing and trigger enterprise qualification.
+- [x] Add understated attribution footer and verify the flow.

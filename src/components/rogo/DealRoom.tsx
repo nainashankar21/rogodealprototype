@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Check, ChevronRight, Lock, ShieldCheck, X, Plus, FileSpreadsheet, Database, FileText, Loader2, Sparkles } from "lucide-react";
 import {
@@ -30,10 +31,9 @@ function PmNote({ show, children }: { show: boolean; children: React.ReactNode }
 export function DealRoom() {
   const [step, setStep] = useState(0);
   const [pm, setPm] = useState(false);
-  const [credits, setCredits] = useState(42);
+  const [credits, setCredits] = useState(POOL);
   const [drawer, setDrawer] = useState(false);
   const [seat, setSeat] = useState<Seat>("ib");
-  const [vdrSso, setVdrSso] = useState(false);
   const [conn, setConn] = useState({ vdr: true, sec: true, xl: true });
   const [active, setActive] = useState<PlaybookId | null>(null);
   const [running, setRunning] = useState<{ id: PlaybookId; i: number } | null>(null);
@@ -48,17 +48,23 @@ export function DealRoom() {
   const [vpOpened, setVpOpened] = useState(false);
   const [shares, setShares] = useState(1);
 
-  const seatInfo = SEATS.find((s) => s.id === seat) ?? SEATS[0]!;
-  const activeSeats = 1 + team.filter((t) => t.on).length + (vpOpened ? 0 : 0);
+  const seatInfo = SEATS.find((s) => s.id === seat) ?? SEATS[0];
+  const activeSeats = 1 + team.filter((t) => t.on).length;
+  const expansionReady = team.slice(1).some((t) => t.on) && activeSeats >= 3 && shares >= 2;
+
+  useEffect(() => {
+    if (expansionReady) setAuditClicks((n) => Math.max(n, 19));
+  }, [expansionReady]);
 
   function run(id: PlaybookId) {
-    const pb = PLAYBOOKS.find((p) => p.id === id)!;
-    if (running) return;
+    const pb = PLAYBOOKS.find((p) => p.id === id);
+    if (running || !pb) return;
     if (credits - pb.credits < (overdraft ? -25 : 0)) {
       toast.error("Deal pool exhausted — enable Auto-Buffer or top up.");
       return;
     }
-    setCell(null);
+    setActive(id);
+    setCell(id === "comps" ? "c:3:mult" : null);
     setRunning({ id, i: 0 });
     [1, 2, 3].forEach((i) => setTimeout(() => setRunning({ id, i }), i * 200));
     setTimeout(() => {
@@ -84,21 +90,33 @@ export function DealRoom() {
     return null;
   }, [cell]);
 
-  const go = (s: number) => setStep(s);
+  const go = (s: number) => {
+    setStep(s);
+    if (s === 1 && active !== "comps") run("comps");
+  };
+
+  function verifyCell() {
+    if (!cell || locked.has(cell)) return;
+    setLocked((s) => new Set(s).add(cell));
+    setAuditClicks((n) => n + 1);
+    toast.success("Cell verified & locked for MD review");
+  }
+
+  if (!seatInfo) return null;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* NAV */}
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[1400px] items-center gap-6 px-6 py-3">
+        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6 xl:gap-6">
           <div className="flex items-center gap-3">
             <span className="text-lg font-bold tracking-[0.3em] text-primary">ROGO</span>
             <span className="hidden whitespace-nowrap rounded-full border border-border bg-muted px-2.5 py-0.5 text-[11px] text-muted-foreground 2xl:inline">Deal Room Accelerator • Growth Prototype</span>
           </div>
-          <nav className="mx-auto flex items-center gap-1" aria-label="Progress">
+          <nav className="order-last mx-auto flex w-full min-w-0 items-center justify-between gap-0 sm:order-none sm:w-auto sm:justify-center sm:gap-1" aria-label="Progress">
             {STEPS.map((s, i) => (
               <div key={s} className="flex items-center">
-                <button onClick={() => go(i)} className={`flex items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${step === i ? "bg-primary text-primary-foreground" : i < step ? "text-success hover:bg-muted" : "text-muted-foreground hover:bg-muted"}`}>
+                <button onClick={() => go(i)} className={`flex items-center gap-1 whitespace-nowrap rounded-md px-1 py-1.5 text-[10px] font-medium transition-colors sm:gap-2 sm:px-2.5 sm:text-xs ${step === i ? "bg-primary text-primary-foreground" : i < step ? "text-success hover:bg-muted" : "text-muted-foreground hover:bg-muted"}`}>
                   <span className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10px] ${step === i ? "bg-primary-foreground/15" : "border border-current"}`}>{i < step ? <Check className="h-3 w-3" /> : i + 1}</span>
                   {s}
                 </button>
@@ -106,7 +124,7 @@ export function DealRoom() {
               </div>
             ))}
           </nav>
-          <div className="flex items-center gap-4">
+          <div className="ml-auto flex flex-wrap items-center gap-3">
             <button onClick={() => setDrawer(true)} className={`whitespace-nowrap rounded-full border px-3 py-1.5 font-mono text-xs transition-colors hover:bg-muted ${credits < 10 ? "border-warning text-warning" : "border-border"}`}>
               Deal Pool: <span className="font-semibold">{credits}</span> / {POOL} Credits Remaining
             </button>
@@ -146,17 +164,17 @@ export function DealRoom() {
             <div className="mt-8 rounded-lg border border-border bg-card">
               <div className="border-b border-border px-5 py-3 text-sm font-semibold">Data & tool connections</div>
               {[
-                { k: "vdr" as const, icon: Database, name: "Virtual Data Room (Intralinks / Datasite)", status: vdrSso ? "Connect Firm SSO (Pending IT)" : "Instant Sandbox VDR Loaded (14 Credit & M&A Docs)", pending: vdrSso },
+                { k: "vdr" as const, icon: Database, name: "Virtual Data Room (Intralinks / Datasite)", status: conn.vdr ? "Instant Sandbox VDR Loaded (14 Credit & M&A Docs)" : "Connect Firm SSO (Pending IT)", pending: !conn.vdr },
                 { k: "sec" as const, icon: FileText, name: "SEC EDGAR Filings (10-K / 10-Q Live Feed)", status: "Connected • FY25/Q3 2026 Filings Indexed", pending: false },
                 { k: "xl" as const, icon: FileSpreadsheet, name: "Rogo Excel Add-In (Dynamic Formula Sync)", status: "Ready • =ROGO.COMP() & =ROGO.CITE() Enabled", pending: false },
               ].map((c) => (
-                <div key={c.k} className="flex items-center gap-4 border-b border-border px-5 py-4 last:border-0">
+                <div key={c.k} className="flex flex-wrap items-center gap-4 border-b border-border px-5 py-4 last:border-0">
                   <c.icon className="h-5 w-5 shrink-0 text-primary" />
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium">{c.name}</div>
-                    <span className={`mt-1 inline-block rounded-full px-2 py-0.5 font-mono text-[11px] ${!conn[c.k] ? "bg-muted text-muted-foreground" : c.pending ? "bg-warning/10 text-warning" : "bg-success/10 text-success"}`}>{conn[c.k] ? c.status : "Disconnected"}</span>
+                    <span className={`mt-1 inline-block rounded-full px-2 py-0.5 font-mono text-[11px] ${c.pending ? "bg-warning/10 text-warning" : !conn[c.k] ? "bg-muted text-muted-foreground" : "bg-success/10 text-success"}`}>{conn[c.k] || c.k === "vdr" ? c.status : "Disconnected"}</span>
                   </div>
-                  {c.k === "vdr" && <button onClick={() => setVdrSso((v) => !v)} className="text-xs text-muted-foreground underline-offset-2 hover:underline">{vdrSso ? "Use sandbox instead" : "Simulate Firm SSO"}</button>}
+                  {c.k === "vdr" && <span className={`text-xs ${conn.vdr ? "text-success" : "text-muted-foreground"}`}>{conn.vdr ? "Instant Sandbox Active" : "Firm SSO Pending IT"}</span>}
                   <Toggle on={conn[c.k]} onChange={(v) => setConn((p) => ({ ...p, [c.k]: v }))} label={c.name} />
                 </div>
               ))}
@@ -190,7 +208,7 @@ export function DealRoom() {
             </div>
             <div className="mt-3 flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5">
               <Sparkles className="h-4 w-4 shrink-0 text-primary" />
-              <input readOnly value={PLAYBOOKS[2]!.label} className="flex-1 bg-transparent text-sm outline-hidden" aria-label="Custom prompt" />
+              <input readOnly value={PLAYBOOKS.find((p) => p.id === "capex")?.label ?? ""} className="min-w-0 flex-1 bg-transparent text-sm outline-hidden" aria-label="Custom prompt" />
               <span className="font-mono text-xs text-muted-foreground">2 cr</span>
               <button onClick={() => run("capex")} disabled={!!running} className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-70">Run</button>
             </div>
@@ -198,7 +216,7 @@ export function DealRoom() {
 
             {running && (
               <div className="mt-4 rounded-lg border border-border bg-card p-4 font-mono text-xs">
-                {PLAYBOOKS.find((p) => p.id === running.id)!.trace.map((t, i) => (
+                {PLAYBOOKS.find((p) => p.id === running.id)?.trace.map((t, i) => (
                   <div key={t} className={`flex items-center gap-2 py-0.5 ${i < running.i ? "text-success" : i === running.i ? "text-foreground" : "text-muted-foreground/50"}`}>
                     {i < running.i ? <Check className="h-3 w-3" /> : i === running.i ? <Loader2 className="h-3 w-3 animate-spin" /> : <span className="w-3" />}{t}
                   </div>
@@ -210,9 +228,9 @@ export function DealRoom() {
               <div className="overflow-x-auto rounded-lg border border-border bg-card">
                 {!active && !running && <div className="p-12 text-center text-sm text-muted-foreground">Select a playbook above to generate a citation-backed output.</div>}
                 {active === "comps" && (
-                  <table className="w-full text-sm">
+                  <table className="w-full min-w-[760px] text-sm">
                     <thead><tr className="border-b border-border bg-muted/50 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
-                      <th className="px-3 py-2.5 font-semibold">Company (Ticker)</th>
+                      <th className="px-3 py-2.5 font-semibold">Company</th>
                       {COMP_COLS.map((c) => <th key={c} className="px-3 py-2.5 text-right font-semibold">{COMP_LABELS[c]}</th>)}
                     </tr></thead>
                     <tbody>
@@ -279,12 +297,12 @@ export function DealRoom() {
                     </blockquote>
                     <div>
                       <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Formula audit trail</div>
-                      <div className="mt-1 rounded bg-muted px-3 py-2 font-mono text-xs">{citation.formula}</div>
+                      <div className="mt-1 whitespace-pre-line rounded bg-muted px-3 py-2 font-mono text-xs">{citation.formula}</div>
                     </div>
-                    <button onClick={() => { setLocked((s) => new Set(s).add(cell!)); toast.success("Cell verified & locked for MD review"); }} disabled={locked.has(cell!)}
+                    <Button onClick={verifyCell} disabled={!cell || locked.has(cell)}
                       className="flex w-full items-center justify-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:bg-success">
-                      {locked.has(cell!) ? <><Lock className="h-4 w-4" />Verified & Locked</> : <><Check className="h-4 w-4" />Verify & Lock Cell</>}
-                    </button>
+                      {cell && locked.has(cell) ? <><Lock className="h-4 w-4" />Verified & Locked</> : <><Check className="h-4 w-4" />Verify & Lock Cell</>}
+                    </Button>
                     <div className="font-mono text-[11px] text-muted-foreground">{locked.size} cell{locked.size === 1 ? "" : "s"} signed off · {auditClicks} audit clicks this deal</div>
                   </div>
                 )}
@@ -292,9 +310,9 @@ export function DealRoom() {
               </aside>
             </div>
 
-            <div className="mt-6 flex items-center justify-between rounded-lg border border-border bg-card px-5 py-3">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-5 py-3">
               <span className="text-xs text-muted-foreground">Workbook embeds live <span className="font-mono">=ROGO.CITE()</span> links for every cell.</span>
-              <button onClick={() => go(2)} className="rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Export Dynamic Workbook (.xlsx) & Share with Deal Team →</button>
+              <Button onClick={() => go(2)} className="h-auto whitespace-normal rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Export Dynamic Workbook (.xlsx) & Share with Deal Team →</Button>
             </div>
           </section>
         )}
@@ -328,20 +346,25 @@ export function DealRoom() {
                     { r: "Deal Associate", d: "Full Agent Access — Shared Pool", n: "Daniel Okafor, Associate — TMT" },
                     { r: "2nd Analyst", d: "Co-Modeler — Shared Pool", n: "Sophie Lin, Analyst — TMT" },
                   ].map((o) => (
-                    <button key={o.r} disabled={team.length >= 4} onClick={() => { setTeam((ts) => [...ts, { name: o.n.split(",")[0]!, role: o.n.split(", ")[1]!, on: true }]); if (o.r === "Vice President") setShares(2); }}
+                    <button key={o.r} disabled={team.length >= 4} onClick={() => { setTeam((ts) => [...ts, { name: o.n.split(",")[0] ?? o.n, role: o.n.split(", ")[1] ?? o.r, on: true }]); }}
                       className="rounded-md border border-dashed border-border p-3 text-left text-xs hover:border-primary hover:bg-primary/5 disabled:opacity-50">
                       <div className="flex items-center gap-1 font-semibold"><Plus className="h-3 w-3" />Add Seat · {o.r}</div>
                       <div className="mt-0.5 text-muted-foreground">{o.d}</div>
                     </button>
                   ))}
                 </div>
+                <Button variant="ghost" aria-pressed={shares >= 2} onClick={() => setShares((n) => n >= 2 ? 1 : 2)}
+                  className={`mt-4 h-auto w-full justify-start whitespace-normal border border-dashed px-3 py-2 text-left text-xs ${shares >= 2 ? "border-success/40 bg-success/5 text-success" : "border-border text-muted-foreground"}`}>
+                  {shares >= 2 ? <Check className="h-3.5 w-3.5 shrink-0" /> : <Plus className="h-3.5 w-3.5 shrink-0" />}
+                  Loop in Leveraged Finance Group (Cross-Team Diligence)
+                </Button>
                 <PmNote show={pm}>MD seats are free read/audit views: they cost nothing but put the decision-maker inside the product. Paid seats share one pool, so each invite raises consumption without a new procurement cycle.</PmNote>
               </div>
 
               <div className="rounded-lg border border-border bg-card p-5">
                 <div className="font-semibold">Live Network Effect & Excel Sync Preview</div>
                 <div className="mt-4 overflow-hidden rounded-md border border-border font-mono text-xs">
-                  <div className="flex items-center gap-2 border-b border-border bg-primary px-3 py-1.5 text-primary-foreground"><FileSpreadsheet className="h-3.5 w-3.5" />{seatInfo.project.split(" —")[0]!.replace(" ", "_")}_Comps_v1.xlsx</div>
+                  <div className="flex items-center gap-2 border-b border-border bg-primary px-3 py-1.5 text-primary-foreground"><FileSpreadsheet className="h-3.5 w-3.5" />{(seatInfo.project.split(" —")[0] ?? seatInfo.project).replace(" ", "_")}_Comps_v1.xlsx</div>
                   <div className="border-b border-border bg-muted px-3 py-1 text-muted-foreground">fx  =ROGO.CITE("CRWD","EV","10-Q:2026-09:Note9")</div>
                   <table className="w-full">
                     <tbody>
@@ -369,8 +392,15 @@ export function DealRoom() {
         )}
       </main>
 
+      <footer className="mx-auto mt-8 max-w-[1400px] border-t border-border px-6 py-5 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span>Interactive Product Prototype • Built for Rogo by Naina Shankar</span>
+          <span className="text-[10px]">Day-1 Activation • Cited Workflows • Deal-Team Credit Monetization</span>
+        </div>
+      </footer>
+
       {drawer && <Drawer credits={credits} usage={usage} overdraft={overdraft} setOverdraft={setOverdraft} topUp={() => { setCredits((c) => c + 100); toast.success("+100 credits added to deal pool"); }}
-        seats={activeSeats} clicks={auditClicks} shares={Math.max(shares, team.some((t) => t.role.includes("Leveraged")) ? 2 : 1)} onClose={() => setDrawer(false)} />}
+        seats={activeSeats} clicks={auditClicks} shares={shares} onClose={() => setDrawer(false)} />}
     </div>
   );
 }
@@ -394,23 +424,22 @@ function DataCell({ k, sel, locked, onPick, right, children }: { k: string; sel:
 function Drawer({ credits, usage, overdraft, setOverdraft, topUp, seats, clicks, shares, onClose }: {
   credits: number; usage: Record<PlaybookId, number>; overdraft: boolean; setOverdraft: (v: boolean) => void; topUp: () => void; seats: number; clicks: number; shares: number; onClose: () => void;
 }) {
-  const base = { vdr: 0, comps: 8, capex: 0 };
   const parts = [
-    { l: "High-Compute Multi-Doc VDR Audits", v: base.vdr + usage.vdr, c: "bg-primary", r: "15 cr" },
-    { l: "Trading Comps Strips", v: base.comps + usage.comps, c: "bg-success", r: "8 cr" },
-    { l: "10-K/10-Q Lookups", v: base.capex + usage.capex, c: "bg-warning", r: "1–2 cr" },
+    { l: "High-Compute Multi-Doc VDR Audits", v: usage.vdr, c: "bg-primary", r: "15 cr" },
+    { l: "Trading Comps Strips", v: usage.comps, c: "bg-success", r: "8 cr" },
+    { l: "10-K/10-Q Lookups", v: usage.capex, c: "bg-warning", r: "1–2 cr" },
   ];
   const total = Math.max(POOL, credits + parts.reduce((a, p) => a + p.v, 0));
   const checks = [
-    { l: "Active Deal Seats", v: `${seats} / ${seats}`, ok: seats >= 3, t: "Threshold: ≥3 seats" },
-    { l: "Citation Audit Clicks", v: `${clicks} clicks`, ok: clicks >= 15, t: "High trust validation" },
+    { l: "Active Deal Seats", v: `${seats} seats`, ok: seats >= 3, t: "Threshold: ≥3 seats" },
+    { l: "Citation Audit Clicks", v: `${clicks} clicks`, ok: clicks >= 19, t: "High trust validation · ≥19 clicks" },
     { l: "Cross-Group Workbook Shares", v: `${shares} group${shares > 1 ? "s" : ""}`, ok: shares >= 2, t: shares >= 2 ? "TMT + Leveraged Finance" : "Needs ≥2 groups" },
   ];
   const qualified = checks.every((c) => c.ok);
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
       <div className="absolute inset-0 bg-foreground/30 animate-in fade-in" onClick={onClose} />
-      <div className="relative h-full w-full max-w-lg overflow-y-auto border-l border-border bg-card p-6 shadow-2xl animate-in slide-in-from-right duration-300">
+      <div className="relative h-full min-w-0 w-full max-w-lg overflow-y-auto border-l border-border bg-card p-6 shadow-2xl animate-in slide-in-from-right duration-300">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Deal-Team Credit Meter</h2>
           <button onClick={onClose} aria-label="Close"><X className="h-5 w-5" /></button>
@@ -420,7 +449,7 @@ function Drawer({ credits, usage, overdraft, setOverdraft, topUp, seats, clicks,
           {parts.map((p) => <div key={p.l} className={`${p.c} transition-all`} style={{ width: `${(p.v / total) * 100}%` }} />)}
         </div>
         <ul className="mt-3 space-y-1.5 text-xs">
-          {parts.map((p) => <li key={p.l} className="flex items-center justify-between"><span className="flex items-center gap-2"><span className={`h-2 w-2 rounded-full ${p.c}`} />{p.l}: <span className="font-mono">{p.r}</span></span><span className="font-mono">{p.v} cr used</span></li>)}
+          {parts.map((p) => <li key={p.l} className="flex items-center justify-between gap-3"><span className="flex min-w-0 items-center gap-2"><span className={`h-2 w-2 shrink-0 rounded-full ${p.c}`} /><span>{p.l}: <span className="whitespace-nowrap font-mono">{p.r}</span></span></span><span className="shrink-0 font-mono">{p.v} cr used</span></li>)}
         </ul>
         <div className="mt-6 rounded-lg border border-border p-4">
           <div className="flex items-center justify-between gap-3">
@@ -429,21 +458,21 @@ function Drawer({ credits, usage, overdraft, setOverdraft, topUp, seats, clicks,
           </div>
           <div className={`mt-1 font-mono text-xs ${overdraft ? "text-success" : "text-muted-foreground"}`}>{overdraft ? "Auto-Buffer Overdraft Active (+25 Grace Credits)" : "Hard stop at 0 credits"}</div>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">A hard paywall mid-deal — at 1 AM before a bid deadline — destroys trust in the tool that the analyst just staked their model on. Grace credits keep work flowing; the overage is reconciled with a smart post-deal pool top-up.</p>
-          <button onClick={topUp} className="mt-3 w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Simulate 1-Click Deal Pool Top-Up (+100 Credits)</button>
+          <Button onClick={topUp} className="mt-3 h-auto w-full whitespace-normal rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Simulate 1-Click Deal Pool Top-Up (+100 Credits)</Button>
         </div>
         <div className="mt-6">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-warning">Growth PM View · Enterprise Land-and-Expand Triggers</div>
           <div className="mt-3 divide-y divide-border rounded-lg border border-border">
             {checks.map((c) => (
-              <div key={c.l} className="flex items-center justify-between px-4 py-3 text-sm">
+              <div key={c.l} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                 <div><div className="font-medium">{c.l}</div><div className="text-xs text-muted-foreground">{c.t}</div></div>
-                <div className="flex items-center gap-2 font-mono text-xs">{c.v}<span className={`flex h-5 w-5 items-center justify-center rounded-full ${c.ok ? "bg-success text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{c.ok ? <Check className="h-3 w-3" /> : "–"}</span></div>
+                <div className="flex shrink-0 items-center gap-2 font-mono text-xs">{c.v}<span className={`flex h-5 w-5 items-center justify-center rounded-full ${c.ok ? "bg-success text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{c.ok ? <Check className="h-3 w-3" /> : "–"}</span></div>
               </div>
             ))}
           </div>
-          <div className={`mt-4 rounded-lg border p-4 text-sm ${qualified ? "border-success/40 bg-success/5" : "border-border bg-muted/50 text-muted-foreground"}`}>
+          <div className={`mt-4 rounded-lg border p-4 text-sm ${qualified ? "border-success bg-success text-primary-foreground" : "border-border bg-muted/50 text-muted-foreground"}`}>
             {qualified
-              ? <><span className="font-semibold text-success">Enterprise Upgrade Trigger fired. </span><em>Account qualified for Firm-Wide Enterprise Rate Card ($2,400/seat/yr + pooled compute). Ready to route warm expansion brief to Account Executive.</em></>
+              ? <><span className="font-semibold">Enterprise Qualified: </span>Ready to convert deal team to Firm-Wide Rate Card ($X/seat + pooled compute)</>
               : "Not yet qualified — add deal seats and cross-group shares in Step 3 to trigger the enterprise expansion brief."}
           </div>
         </div>
