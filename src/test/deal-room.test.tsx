@@ -21,7 +21,7 @@ function finishRun() {
 
 function rerun(times = 1) {
   for (let i = 0; i < times; i++) {
-    fireEvent.click(screen.getByRole("button", { name: /Re-run active playbook/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Re-run with latest data/ }));
     finishRun();
   }
 }
@@ -35,11 +35,12 @@ function topUp() {
 function useSevenGraceCredits() {
   launch();
   fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 15 cr/ }));
   finishRun();
   rerun(2);
   fireEvent.click(screen.getByRole("button", { name: /^Run$/ }));
   finishRun();
-  fireEvent.click(screen.getByRole("button", { name: /^Re-run$/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Re-run with latest data/ }));
   finishRun();
 }
 
@@ -194,11 +195,11 @@ describe("Deal room prototype rules", () => {
   it("caps cumulative grace use at 25 and blocks the next workflow without charging", () => {
     useSevenGraceCredits();
     for (let i = 0; i < 9; i++) {
-      fireEvent.click(screen.getByRole("button", { name: /^Re-run$/ }));
+      fireEvent.click(screen.getByRole("button", { name: /Re-run with latest data/ }));
       finishRun();
     }
     expect(pool()).toHaveTextContent("0 / 50 (+25 Grace Buffer Used)");
-    fireEvent.click(screen.getByRole("button", { name: /^Re-run$/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Re-run with latest data/ }));
     finishRun();
     expect(pool()).toHaveTextContent("0 / 50 (+25 Grace Buffer Used)");
     expect(screen.getByRole("button", { name: /Demo Pool Depleted/ })).toBeEnabled();
@@ -239,7 +240,7 @@ describe("Deal room prototype rules", () => {
     useSevenGraceCredits();
     topUp();
     expect(pool()).toHaveTextContent("100 / 150 (+7 Grace Buffer Used)");
-    fireEvent.click(screen.getByRole("button", { name: /^Re-run$/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Re-run with latest data/ }));
     finishRun();
     expect(pool()).toHaveTextContent("98 / 150 (+7 Grace Buffer Used)");
   });
@@ -369,7 +370,7 @@ describe("Deal room prototype rules", () => {
     expect(screen.getAllByText("Not demonstrated").length).toBeGreaterThanOrEqual(1);
     fireEvent.click(screen.getByRole("button", { name: /Start next demo session/ }));
     fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
-    fireEvent.click(screen.getByRole("button", { name: /Re-run active playbook/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Re-run with latest data/ }));
     finishRun();
     fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
     expect(screen.getByText("Demo signal across sessions")).toBeInTheDocument();
