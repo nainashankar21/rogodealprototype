@@ -268,7 +268,7 @@ export function DealRoom() {
 
             <div className="mt-5 grid gap-5 lg:grid-cols-[65fr_35fr]">
               <div className="overflow-x-auto rounded-lg border border-border bg-card">
-                {!active && !running && <div className="p-12 text-center text-sm text-muted-foreground">Select a playbook above to generate a citation-backed output.</div>}
+                {!active && !running && <div className="p-12 text-center text-sm text-muted-foreground">Select a playbook above to preview an illustrative output with explicit provenance warnings.</div>}
                 {active === "comps" && (
                   <table className="w-full min-w-[760px] text-sm">
                     <thead><tr className="border-b border-border bg-muted/50 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
@@ -474,7 +474,7 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
   const total = totalPoolCredits + graceCreditsUsed;
   const checks = [
     { l: "Simulated Active Seats", v: `${seats} seats`, ok: seats >= 3, t: "Demo threshold: ≥3 active seats" },
-    { l: "Citation Review Actions", v: `${clicks} actions`, ok: clicks >= 3, t: "Local demo interactions only; not proof of trust" },
+    { l: "Source Inspector Interactions", v: `${clicks} actions`, ok: clicks >= 3, t: "Local demo interactions only; not proof of trust" },
     { l: "Cross-Group Workbook Shares", v: `${shares} group${shares > 1 ? "s" : ""}`, ok: shares >= 2, t: shares >= 2 ? "TMT + Leveraged Finance (simulated)" : "Needs ≥2 groups" },
     { l: "Completed Workflows", v: `${completedWorkflows} runs`, ok: completedWorkflows >= 2, t: "Threshold: ≥2 completed demo workflows" },
     { l: "Senior Stakeholder Review", v: stakeholderApproved ? "Simulated" : "Not recorded", ok: stakeholderApproved, t: "Local VP review simulation; not a real approval" },
@@ -523,7 +523,7 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
           <div className={`mt-4 rounded-lg border p-4 text-sm ${qualified ? "border-success bg-success text-primary-foreground" : "border-border bg-muted/50 text-muted-foreground"}`}>
             {qualified
               ? <><span className="font-semibold">Demo Signals Met: </span>Demo expansion signals met — validate with account owner, procurement, security, and real usage data before commercial qualification</>
-              : "Not yet met — requires 3 seats, 2 groups, and 3 review actions. These are prototype hypotheses, not validated PQL criteria."}
+              : "Not yet met — requires 3 simulated seats, 2 groups, 3 inspector interactions, 2 completed demo workflows, and simulated senior review. These are unvalidated hypotheses, not PQL criteria."}
           </div>
         </div>
       </div>
