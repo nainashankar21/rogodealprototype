@@ -62,6 +62,8 @@ export function DealRoom() {
   const [auditClicks, setAuditClicks] = useState(0);
   const [overdraft, setOverdraft] = useState(true);
   const [team, setTeam] = useState<{ name: string; role: string; on: boolean }[]>([]);
+  const [groupInviteOpen, setGroupInviteOpen] = useState(false);
+  const [leveragedFinanceAdded, setLeveragedFinanceAdded] = useState(false);
   const [vpOpened, setVpOpened] = useState(false);
   const [shares, setShares] = useState(1);
   const [completedWorkflows, setCompletedWorkflows] = useState(0);
@@ -135,7 +137,7 @@ export function DealRoom() {
     setStep(0); setPm(false); setRemainingCredits(POOL); setTotalPoolCredits(POOL); setGraceCreditsUsed(0); setPoolDepleted(false);
     setDrawer(false); setSeat("ib"); setActive(null); setSelectedPlaybook("comps"); setCompletedPlaybooks(new Set()); setRunning(null);
     setUsage({ comps: 0, vdr: 0, capex: 0 }); setCell(null); setLocked(new Set()); setAuditClicks(0); setOverdraft(true);
-    setTeam([]); setVpOpened(false); setShares(1); setCompletedWorkflows(0); setStakeholderApproved(false); setSessionNumber(1); setWorkflowSessionIds([]);
+    setTeam([]); setGroupInviteOpen(false); setLeveragedFinanceAdded(false); setVpOpened(false); setShares(1); setCompletedWorkflows(0); setStakeholderApproved(false); setSessionNumber(1); setWorkflowSessionIds([]);
   }
 
   function verifyCell() {
@@ -409,6 +411,7 @@ export function DealRoom() {
                       </div>
                     </div>
                   ))}
+                  {leveragedFinanceAdded && <div className="flex items-center justify-between rounded-md border border-success/40 bg-success/5 px-3 py-2 text-sm" role="status"><span><span className="font-medium">Leveraged Finance Group</span><span className="text-muted-foreground"> — Read &amp; Audit View</span></span><span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground">Simulated access</span></div>}
                 </div>
                 <div className="mt-4 grid gap-2 sm:grid-cols-2">
                   {[
@@ -424,11 +427,20 @@ export function DealRoom() {
                     </button>
                   ))}
                 </div>
-                <Button variant="ghost" aria-pressed={shares >= 2} onClick={() => setShares((n) => n >= 2 ? 1 : 2)}
-                  className={`mt-4 h-auto w-full justify-start whitespace-normal border border-dashed px-3 py-2 text-left text-xs ${shares >= 2 ? "border-success/40 bg-success/5 text-success" : "border-border text-muted-foreground"}`}>
-                  {shares >= 2 ? <Check className="h-3.5 w-3.5 shrink-0" /> : <Plus className="h-3.5 w-3.5 shrink-0" />}
-                  Loop in Leveraged Finance Group (Cross-Team Diligence)
+                <Button variant="ghost" aria-expanded={groupInviteOpen} onClick={() => setGroupInviteOpen((open) => !open)} disabled={leveragedFinanceAdded}
+                  className="mt-4 h-auto w-full justify-start whitespace-normal border border-dashed border-border px-3 py-2 text-left text-xs disabled:opacity-60">
+                  {leveragedFinanceAdded ? <Check className="h-3.5 w-3.5 shrink-0 text-success" /> : <Plus className="h-3.5 w-3.5 shrink-0" />}
+                  {leveragedFinanceAdded ? "Leveraged Finance Group added · Simulated" : "Loop in Leveraged Finance Group (Cross-Team Diligence)"}
                 </Button>
+                {groupInviteOpen && !leveragedFinanceAdded && <div className="mt-2 rounded-md border border-border bg-muted/30 p-3" role="dialog" aria-label="Simulate group access">
+                  <div className="text-sm font-semibold">Invite Leveraged Finance to {seatInfo.project}?</div>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2 text-xs"><span className="font-medium">Leveraged Finance Group</span><span className="text-muted-foreground">Read &amp; Audit View</span></div>
+                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Simulated interaction only. This adds a demo group to the team view and adoption model; no invitation is sent and no real permissions or workspace access are created.</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button size="sm" onClick={() => { setLeveragedFinanceAdded(true); setShares(2); setGroupInviteOpen(false); toast.success("Leveraged Finance group access simulated locally. No invitation or permissions were created."); }}>Simulate group access</Button>
+                    <Button size="sm" variant="outline" onClick={() => setGroupInviteOpen(false)}>Cancel</Button>
+                  </div>
+                </div>}
                 <PmNote show={pm}>Hypothesis: read-only stakeholder access may reduce collaboration friction, while active seats may drive shared compute usage. Pricing and procurement behavior are not validated in this prototype.</PmNote>
               </div>
 
