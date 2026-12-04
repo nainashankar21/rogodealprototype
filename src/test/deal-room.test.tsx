@@ -539,29 +539,32 @@ describe("Deal room prototype rules", () => {
     expect(screen.queryByText("Design rationale inferred from this prototype")).not.toBeInTheDocument();
   });
 
-  it("requires completed Analyst Lens work before starting a return session and counts only completed sessions", () => {
+  it("allows a return session without new work and counts only sessions with completed playbooks", () => {
     fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
     fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
-    const startReturn = screen.getByRole("button", { name: /Start return session 2/ });
-    expect(startReturn).toBeDisabled();
-    expect(screen.getByText(/Complete at least one playbook in the Analyst Lens during Session 1/)).toBeInTheDocument();
 
+    // Returning to an existing deal is available even before any playbook has run.
+    const startReturn = screen.getByRole("button", { name: /Start return session 2/ });
+    expect(startReturn).toBeEnabled();
+    expect(screen.getByText(/Starting a session records a return visit—not completed work/)).toBeInTheDocument();
+    fireEvent.click(startReturn);
+    expect(screen.getByRole("status")).toHaveTextContent("Session 2 started");
+    expect(screen.getByText(/Demo session 2/)).toBeInTheDocument();
+    let metric = screen.getAllByText("Sessions with completed work")[0].parentElement!;
+    expect(metric).toHaveTextContent("0");
+
+    // Starting Session 2 alone does not count; completing work in it does.
     fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
     fireEvent.click(screen.getByRole("button", { name: /Run selected playbook/ }));
     finishRun();
     fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
-    expect(screen.getByRole("button", { name: /Start return session 2/ })).toBeEnabled();
-    fireEvent.click(screen.getByRole("button", { name: /Start return session 2/ }));
-    expect(screen.getByRole("status")).toHaveTextContent("Session 2 started");
-    expect(screen.getByText(/Demo session 2/)).toBeInTheDocument();
+    metric = screen.getAllByText("Sessions with completed work")[0].parentElement!;
+    expect(metric).toHaveTextContent("1");
 
-    fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
-    fireEvent.click(screen.getByRole("button", { name: /Re-run with latest data/ }));
-    finishRun();
-    fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
-    expect(screen.getAllByText("Sessions with completed work").length).toBeGreaterThan(0);
-    const metric = screen.getAllByText("Sessions with completed work")[0].parentElement!;
-    expect(metric).toHaveTextContent("2");
+    // A further return session is also available; its start does not increment the metric.
+    fireEvent.click(screen.getByRole("button", { name: /Start return session 3/ }));
+    metric = screen.getAllByText("Sessions with completed work")[0].parentElement!;
+    expect(metric).toHaveTextContent("1");
   });
 
   it("keeps the Growth Lens experiment explicitly proposed and without fabricated results", () => {
