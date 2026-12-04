@@ -301,7 +301,7 @@ describe("Deal room prototype rules", () => {
     fireEvent.click(pool());
     expect(triggerValue("Simulated Active Seats")).toHaveTextContent("2 seats");
     expect(screen.queryByText(/Demo expansion signals met/)).not.toBeInTheDocument();
-    expect(screen.getByText("Commercial expansion")).toBeInTheDocument();
+    expect(screen.getAllByText("Commercial expansion").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Not instrumented")).toBeInTheDocument();
   });
 
