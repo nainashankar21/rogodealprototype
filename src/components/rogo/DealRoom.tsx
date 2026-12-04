@@ -422,7 +422,7 @@ export function DealRoom() {
             <section aria-labelledby="saved-results-heading" className="mt-5 rounded-lg border border-border bg-card p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div><h2 id="saved-results-heading" className="text-sm font-semibold">Project Analysis · Current Results</h2><p className="mt-1 text-xs text-muted-foreground">Saved to this project · opening a result does not use credits</p></div>
-                <span className="rounded-full border border-border bg-muted px-2.5 py-1 text-[11px]] text-muted-foreground">{(Object.values(savedOutputs) as PlaybookRunRecord[][]).filter((runs) => runs.length > 0).length} saved outputs</span>
+                <span className="rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">{(Object.values(savedOutputs) as PlaybookRunRecord[][]).filter((runs) => runs.length > 0).length} saved outputs</span>
               </div>
               {(Object.keys(savedOutputs) as PlaybookId[]).some((id) => savedOutputs[id].length > 0) ? (
                 <div className="mt-3 grid gap-2 md:grid-cols-3">
