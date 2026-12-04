@@ -92,7 +92,7 @@ export function vdrCitation(r: VdrRow, col: VdrCol): Citation {
   }
   return {
     source,
-    highlight: col === "risk" ? r.risk : r.coc,
+    highlight: col === "risk" ? r.risk : r[col],
     excerpt: warning + " The displayed summary is a fictional training example and must not be relied on as contract language.",
     formula: col === "risk" ? `Illustrative risk label only: ${r.risk}. No legal conclusion has been reached.` : `Illustrative summary field: ${r[col]}. Full-document legal review required.`,
   };
