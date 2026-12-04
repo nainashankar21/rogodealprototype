@@ -283,6 +283,7 @@ describe("Deal room prototype rules", () => {
     launch();
     expect(pool()).toHaveTextContent("35 / 50");
     expect(screen.getByRole("table")).toHaveTextContent("2024 First Lien Term Loan");
+    fireEvent.click(screen.getAllByRole("button", { name: "Inspect source value" })[0]);
     expect(screen.getByText(/Illustrative mock VDR dataset/)).toBeInTheDocument();
   });
 
