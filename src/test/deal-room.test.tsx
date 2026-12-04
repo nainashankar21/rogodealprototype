@@ -46,7 +46,7 @@ function useSevenGraceCredits() {
   rerun(); // 15 credits
   fireEvent.click(screen.getByRole("button", { name: /^Run$/ }));
   finishRun(); // 2 credits
-  fireEvent.click(screen.getByRole("button", { name: /Re-run with latest data/ }));
+  fireEvent.click(screen.getAllByRole("button", { name: /Re-run with latest data/ }).at(-1)!);
   finishRun(); // 2 credits for CapEx
   rerun(); // 15 credits; exactly 7 credits use the Grace Buffer
 }
@@ -118,7 +118,8 @@ describe("Deal room prototype rules", () => {
     launch();
     expect(pool()).toHaveTextContent("42 / 50");
     fireEvent.click(screen.getByRole("button", { name: /Connect Sources/ }));
-    launch();
+    fireEvent.click(screen.getByRole("button", { name: /Run Demo Playbook/ }));
+    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK A/ }));
     expect(pool()).toHaveTextContent("42 / 50");
     fireEvent.click(pool());
     expect(screen.getByText("8 cr used")).toBeInTheDocument();
