@@ -547,8 +547,9 @@ describe("Deal room prototype rules", () => {
     const startReturn = screen.getByRole("button", { name: /Start return session 2/ });
     expect(startReturn).toBeEnabled();
     expect(screen.getByText(/Starting a session records a return visit—not completed work/)).toBeInTheDocument();
+    expect(screen.getByText(/Simulate a return to this deal/)).toBeInTheDocument();
     fireEvent.click(startReturn);
-    expect(screen.getByRole("status")).toHaveTextContent("Session 2 started");
+    expect(screen.getByRole("status")).toHaveTextContent("Session 2 started. No saved outputs exist yet. Return to the Deal Room to run your first playbook for this deal.");
     expect(screen.getByText(/Demo session 2/)).toBeInTheDocument();
     let metric = screen.getAllByText("Sessions with completed work")[0].parentElement!;
     expect(metric).toHaveTextContent("0");
@@ -563,6 +564,7 @@ describe("Deal room prototype rules", () => {
 
     // A further return session is also available; its start does not increment the metric.
     fireEvent.click(screen.getByRole("button", { name: /Start return session 3/ }));
+    expect(screen.getByRole("status")).toHaveTextContent("Session 3 started. Your previous outputs are available above. Return to the Deal Room to reopen one or run a follow-up playbook.");
     metric = screen.getAllByText("Sessions with completed work")[0].parentElement!;
     expect(metric).toHaveTextContent("1");
   });
