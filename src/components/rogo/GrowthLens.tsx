@@ -40,7 +40,7 @@ const growthSteps = [
 export function GrowthLens(p: Props) {
   const [sessionStarted, setSessionStarted] = useState(false);
   const sessions = useMemo(() => new Set(p.workflowSessionIds).size, [p.workflowSessionIds]);
-  const hasCompletedWorkInCurrentSession = p.workflowSessionIds.includes(p.sessionNumber);
+  const hasSavedOutputs = Object.values(p.savedOutputs).some((runs) => runs.length > 0);
   const selected = steps[p.activeStepIndex] ?? steps[0];
   const startSession = () => { p.onStartNextSession(); setSessionStarted(true); };
   return <section aria-label="PM Growth Lens" className="animate-in fade-in duration-300 space-y-6">
@@ -84,10 +84,10 @@ export function GrowthLens(p: Props) {
       <div className="mt-4 rounded-lg border border-border p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><div className="text-sm font-semibold">Illustrate repeat value</div><p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">Return to this deal in a fresh local session, reopen an existing deliverable, and complete a follow-up workflow. Saved outputs remain available in this browser for this demo project.</p></div>
-          {!sessionStarted && <button onClick={startSession} disabled={!hasCompletedWorkInCurrentSession} title={!hasCompletedWorkInCurrentSession ? "Complete at least one Analyst Lens playbook in this session first." : undefined} className="rounded-md border border-border px-3 py-2 text-xs font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50">Start return session {p.sessionNumber + 1} <ArrowRight className="ml-1 inline h-3 w-3"/></button>}
+          {!sessionStarted && <button onClick={startSession} className="rounded-md border border-border px-3 py-2 text-xs font-medium hover:bg-muted">Start return session {p.sessionNumber + 1} <ArrowRight className="ml-1 inline h-3 w-3"/></button>}
           {sessionStarted && <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">Session {p.sessionNumber} active</span>}
         </div>
-        {!hasCompletedWorkInCurrentSession && !sessionStarted && <p className="mt-2 text-xs text-muted-foreground">Complete at least one playbook in the Analyst Lens during Session {p.sessionNumber} to enable a return session. Starting a session alone never counts as completed work.</p>}
+        {!sessionStarted && <p className="mt-2 text-xs text-muted-foreground">You can return to this deal without completing another playbook first. Starting a session records a return visit—not completed work; only a successfully completed playbook counts toward the completed-work metric.</p>}
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <div className="rounded-lg border border-border bg-muted/20 p-3">
             <div className="flex items-center justify-between"><strong className="text-xs">Previous work</strong><span className="text-[10px] text-muted-foreground">Saved to this deal</span></div>
@@ -98,8 +98,8 @@ export function GrowthLens(p: Props) {
           <div className="rounded-lg border border-border bg-muted/20 p-3">
             <strong className="text-xs">Return-session workflow</strong>
             <ol className="mt-2 space-y-2 text-xs text-muted-foreground">
-              <li>1. Reopen a saved output from the Deal Room without spending credits on a rerun.</li>
-              <li>2. Choose a different playbook for a follow-up analysis.</li>
+              <li>1. {hasSavedOutputs ? "Reopen a saved output from the Deal Room without spending credits on a rerun." : "Run a playbook to create the first saved output for this deal."}</li>
+              <li>2. {hasSavedOutputs ? "Choose a different playbook for a follow-up analysis." : "Choose a playbook for the analysis you need."}</li>
               <li>3. Complete it to record successful work in Session {p.sessionNumber}.</li>
             </ol>
             {sessionStarted && <button onClick={p.onReturnToDealRoom} className="mt-3 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90">Return to Deal Room <ArrowRight className="ml-1 inline h-3 w-3"/></button>}
