@@ -296,7 +296,7 @@ export function DealRoom() {
             {STEPS.map((s, i) => (
               <div key={s} className="flex items-center">
                 <button onClick={() => pm ? setPmStep(i) : go(i)} className={`flex items-center gap-1 whitespace-nowrap rounded-md px-1 py-1.5 text-[10px] font-medium transition-colors sm:gap-2 sm:px-2.5 sm:text-xs ${(pm ? pmStep : step) === i ? "bg-primary text-primary-foreground" : i < (pm ? pmStep : step) ? "text-success hover:bg-muted" : "text-muted-foreground hover:bg-muted"}`}>
-                  <span className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10px] ${step === i ? "bg-primary-foreground/15" : "border border-current"}`}>{i < step ? <Check className="h-3 w-3" /> : i + 1}</span>
+                  <span className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10px] ${(pm ? pmStep : step) === i ? "bg-primary-foreground/15" : "border border-current"}`}>{i < step ? <Check className="h-3 w-3" /> : i + 1}</span>
                   {s}
                 </button>
                 {i < 2 && <ChevronRight className="h-3.5 w-3.5 text-border" />}
@@ -645,7 +645,7 @@ export function DealRoom() {
 
       <footer className="mx-auto mt-8 max-w-[1400px] border-t border-border px-6 py-5 text-[11px] text-muted-foreground">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span>Interactive Product Prototype • Built for Rogo by Naina Shankar</span>
+          <span>Independent candidate-created prototype by Naina Shankar • Not affiliated with or endorsed by Rogo</span>
           <span className="text-[10px]">Illustrative workflows • Local credit simulation • Growth hypotheses</span>
         </div>
       </footer>
