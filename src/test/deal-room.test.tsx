@@ -141,7 +141,8 @@ describe("Deal room prototype rules", () => {
     expect(screen.getByRole("table")).toHaveTextContent("CrowdStrike");
     expect(pool()).toHaveTextContent(`${100 - capexCost - 25} / 100`);
 
-    fireEvent.click(screen.getByRole("button", { name: /Open saved output · No credits/ }));
+    const capexCard = screen.getByText(/Compare Illustrative FY24 vs\. FY25 CapEx Inputs/).closest("article")!;
+    fireEvent.click(within(capexCard).getByRole("button", { name: /Open saved output · No credits/ }));
     expect(screen.getByRole("table")).toHaveTextContent("FY24 CapEx Input");
     expect(pool()).toHaveTextContent(`${100 - capexCost - 25} / 100`);
 
