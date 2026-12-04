@@ -378,7 +378,7 @@ export function DealRoom() {
             <div className="mt-3 flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5">
               <Sparkles className="h-4 w-4 shrink-0 text-primary" />
               <input readOnly value={PLAYBOOKS.find((p) => p.id === "capex")?.label ?? ""} className="min-w-0 flex-1 bg-transparent text-sm outline-hidden" aria-label="Custom prompt" />
-              <span className="font-mono text-xs text-muted-foreground">2 cr</span>
+              <span className="font-mono text-xs text-muted-foreground">{PLAYBOOKS.find((p) => p.id === "capex")?.credits ?? 0} cr</span>
               <Button onClick={() => run("capex", completedPlaybooks.has("capex"))} disabled={!!running} size="sm" className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-70">{completedPlaybooks.has("capex") ? "Re-run with latest data" : "Run"}</Button>
             </div>
             <PmNote show={pm}>Visible per-playbook credit pricing anchors value to deliverables (a comps strip, an audit) rather than tokens — banker-legible units that justify pooled deal-team budgets.</PmNote>
