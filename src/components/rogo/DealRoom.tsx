@@ -90,6 +90,7 @@ function downloadDemoCsv(active: PlaybookId | null) {
 export function DealRoom() {
   const [step, setStep] = useState(0);
   const [pm, setPm] = useState(false);
+  const [pmStep, setPmStep] = useState(0);
   const [remainingCredits, setRemainingCredits] = useState(POOL);
   const [totalPoolCredits, setTotalPoolCredits] = useState(POOL);
   const [graceCreditsUsed, setGraceCreditsUsed] = useState(0);
@@ -294,7 +295,7 @@ export function DealRoom() {
           <nav className="order-last mx-auto flex w-full min-w-0 items-center justify-between gap-0 sm:order-none sm:w-auto sm:justify-center sm:gap-1" aria-label="Progress">
             {STEPS.map((s, i) => (
               <div key={s} className="flex items-center">
-                <button onClick={() => go(i)} className={`flex items-center gap-1 whitespace-nowrap rounded-md px-1 py-1.5 text-[10px] font-medium transition-colors sm:gap-2 sm:px-2.5 sm:text-xs ${step === i ? "bg-primary text-primary-foreground" : i < step ? "text-success hover:bg-muted" : "text-muted-foreground hover:bg-muted"}`}>
+                <button onClick={() => pm ? setPmStep(i) : go(i)} className={`flex items-center gap-1 whitespace-nowrap rounded-md px-1 py-1.5 text-[10px] font-medium transition-colors sm:gap-2 sm:px-2.5 sm:text-xs ${(pm ? pmStep : step) === i ? "bg-primary text-primary-foreground" : i < (pm ? pmStep : step) ? "text-success hover:bg-muted" : "text-muted-foreground hover:bg-muted"}`}>
                   <span className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10px] ${step === i ? "bg-primary-foreground/15" : "border border-current"}`}>{i < step ? <Check className="h-3 w-3" /> : i + 1}</span>
                   {s}
                 </button>
@@ -316,7 +317,7 @@ export function DealRoom() {
       </header>
 
       <main className="mx-auto max-w-[1400px] px-6 py-8">
-        {pm ? <GrowthLens project={seatInfo.project} persona={seatInfo.title} activePlaybook={active} completedWorkflows={completedWorkflows} workflowSessionIds={workflowSessionIds} sessionNumber={sessionNumber} onStartNextSession={() => setSessionNumber((n) => n + 1)} activeSeats={activeSeats} shares={shares} auditClicks={auditClicks} stakeholderApproved={stakeholderApproved} usage={usage} remainingCredits={remainingCredits} totalCredits={totalPoolCredits} /> : <>
+        {pm ? <GrowthLens activeStepIndex={pmStep} onActiveStepChange={setPmStep} project={seatInfo.project} persona={seatInfo.title} activePlaybook={active} completedWorkflows={completedWorkflows} workflowSessionIds={workflowSessionIds} sessionNumber={sessionNumber} onStartNextSession={() => setSessionNumber((n) => n + 1)} activeSeats={activeSeats} shares={shares} auditClicks={auditClicks} stakeholderApproved={stakeholderApproved} usage={usage} remainingCredits={remainingCredits} totalCredits={totalPoolCredits} /> : <>
         <div role="alert" className="mb-6 rounded-md border border-warning/50 bg-warning/10 px-4 py-3 text-xs leading-relaxed text-foreground"><strong>Illustrative prototype only.</strong> All financial figures, company metrics, contract summaries, credit balances, and user activity are simulated. No source filings, executed agreements, live market data, connected services, billing, access controls, or compliance controls are implemented. Do not rely on outputs for investment, legal, credit, accounting, or client decisions; never enter MNPI or confidential information.</div>
         {step === 0 && (
           <section className="animate-in fade-in duration-300">
