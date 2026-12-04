@@ -8,7 +8,8 @@ import {
   VDR, VDR_COLS, VDR_LABELS, vdrCitation, CAPEX, type Seat, type PlaybookId, type Citation, type CompCol,
 } from "./data";
 
-const POOL = 50;
+const POOL = 100;
+const GRACE_BUFFER = 20;
 const STEPS = ["Connect Sources", "Run Demo Playbook", "Team Simulation"];
 
 type ProjectSimulationState = {
@@ -143,7 +144,7 @@ export function DealRoom() {
     if (runInFlight.current || !pb) return;
     if (completedPlaybooks.has(id) && !rerun) { setSelectedPlaybook(id); setActive(id); setCell(null); return; }
     const graceNeeded = Math.max(0, pb.credits - remainingCredits);
-    if (graceNeeded > 0 && (!overdraft || graceCreditsUsed + graceNeeded > 25)) {
+    if (graceNeeded > 0 && (!overdraft || graceCreditsUsed + graceNeeded > GRACE_BUFFER)) {
       setPoolDepleted(true);
       setDrawer(true);
       return;
@@ -625,9 +626,9 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
   remainingCredits: number; totalPoolCredits: number; graceCreditsUsed: number; poolDepleted: boolean; usage: Record<PlaybookId, number>; overdraft: boolean; setOverdraft: (v: boolean) => void; topUp: () => void; seats: number; clicks: number; shares: number; completedWorkflows: number; stakeholderApproved: boolean; onClose: () => void;
 }) {
   const parts = [
-    { l: "Illustrative multi-document review simulation", v: usage.vdr, c: "bg-primary", r: "15 cr" },
-    { l: "Illustrative trading-comps simulation", v: usage.comps, c: "bg-success", r: "8 cr" },
-    { l: "Illustrative filing-research simulation", v: usage.capex, c: "bg-warning", r: "1–2 cr" },
+    { l: "Illustrative multi-document review simulation", v: usage.vdr, c: "bg-primary", r: `${PLAYBOOKS.find((p) => p.id === "vdr")?.credits ?? 40} cr` },
+    { l: "Illustrative trading-comps simulation", v: usage.comps, c: "bg-success", r: `${PLAYBOOKS.find((p) => p.id === "comps")?.credits ?? 25} cr` },
+    { l: "Illustrative filing-research simulation", v: usage.capex, c: "bg-warning", r: `${PLAYBOOKS.find((p) => p.id === "capex")?.credits ?? 8} cr` },
   ];
   const total = totalPoolCredits + graceCreditsUsed;
   const checks = [
@@ -655,8 +656,9 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
           <button onClick={onClose} aria-label="Close"><X className="h-5 w-5" /></button>
         </div>
         <div className="mt-1 font-mono text-sm text-muted-foreground">Credit usage & expansion telemetry by project</div>
+        <p className="mt-1 text-[11px] text-muted-foreground">Illustrative prototype assumptions only · not Rogo pricing or a published credit schedule.</p>
         <div className={`mt-2 font-mono text-xs ${graceCreditsUsed > 0 ? "text-grace" : "text-muted-foreground"}`}>
-          {remainingCredits} / {totalPoolCredits} Credits Remaining{graceCreditsUsed > 0 && ` · ${graceCreditsUsed} / 25 Grace Buffer Used`}
+          {remainingCredits} / {totalPoolCredits} Credits Remaining{graceCreditsUsed > 0 && ` · ${graceCreditsUsed} / ${GRACE_BUFFER} Grace Buffer Used`}
         </div>
         {(poolDepleted || remainingCredits === 0) && <Button variant="outline" onClick={() => setExpansionRequested(true)} className="mt-3 h-auto w-full whitespace-normal border-grace/40 bg-grace/5 py-2 text-grace">
           <Plus className="h-4 w-4" />Request admin-approved pool expansion (+100 credits)
@@ -667,13 +669,14 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
         <ul className="mt-3 space-y-1.5 text-xs">
           {parts.map((p) => <li key={p.l} className="flex items-center justify-between gap-3"><span className="flex min-w-0 items-center gap-2"><span className={`h-2 w-2 shrink-0 rounded-full ${p.c}`} /><span>{p.l}: <span className="whitespace-nowrap font-mono">{p.r}</span></span></span><span className="shrink-0 font-mono">{p.v} cr used</span></li>)}
         </ul>
+        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">Illustrative high-complexity multi-document scenario (not a current demo playbook): 60–70 credits.</p>
         <div className="mt-6 rounded-lg border border-border p-4">
           <div className="flex items-center justify-between gap-3">
             <div className="text-sm font-semibold">Grace Buffer Simulation</div>
             <Toggle on={overdraft} onChange={setOverdraft} label="Auto-Buffer Overdraft" />
           </div>
-          <div className={`mt-1 font-mono text-xs ${overdraft ? "text-success" : "text-muted-foreground"}`}>{overdraft ? "Demo grace buffer enabled (+25 simulated credits)" : "Hard stop at 0 credits"}</div>
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">A hard paywall mid-deal — at 1 AM before a bid deadline — destroys trust in the tool that the analyst just staked their model on. Grace credits keep work flowing; this local simulation has no billing, invoice, payment authorization, or post-deal reconciliation.</p>
+          <div className={`mt-1 font-mono text-xs ${overdraft ? "text-success" : "text-muted-foreground"}`}>{overdraft ? `Demo grace buffer enabled (+${GRACE_BUFFER} illustrative credits)` : "Hard stop at 0 credits"}</div>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">A small grace allowance protects an in-progress workflow near the project budget boundary. This local simulation has no billing, invoice, payment authorization, or post-deal reconciliation.</p>
           <Button onClick={() => setExpansionRequested(true)} className="mt-3 h-auto w-full whitespace-normal rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Simulate Admin-Approved Pool Expansion (+100 Credits)</Button>
           {expansionRequested && <div className="mt-3 rounded-md border border-grace/40 bg-grace/5 p-3" role="status">
             <div className="text-sm font-semibold">Pool expansion request · +100 credits</div>
