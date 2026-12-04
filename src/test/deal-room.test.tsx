@@ -546,4 +546,28 @@ describe("Deal room prototype rules", () => {
     expect(screen.queryByText(/Elena Kowalski/)).not.toBeInTheDocument();
   });
 
+  it("allows removing the first added team member in all three role-specific projects", () => {
+    const roles = ["Investment Banking Analyst", "Private Equity Associate", "Hedge Fund Analyst"];
+
+    roles.forEach((role, index) => {
+      if (index > 0) {
+        fireEvent.click(screen.getByRole("button", { name: /Connect Sources/ }));
+        fireEvent.click(screen.getByRole("button", { name: new RegExp(role) }));
+      }
+
+      fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
+      fireEvent.click(screen.getByRole("button", { name: /Continue to team simulation/ }));
+      fireEvent.click(screen.getByRole("button", { name: /Add Seat · Managing Director/ }));
+
+      expect(screen.getByText(/Elena Kowalski/)).toBeInTheDocument();
+      expect(screen.getByText("Simulated active seats: 2 / 5")).toBeInTheDocument();
+
+      // The first team entry is removable too; only the project owner is fixed.
+      fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+
+      expect(screen.queryByText(/Elena Kowalski/)).not.toBeInTheDocument();
+      expect(screen.getByText("Simulated active seats: 1 / 5")).toBeInTheDocument();
+    });
+  });
+
 });
