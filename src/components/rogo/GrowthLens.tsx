@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Activity, ArrowRight, Beaker, Building2, Gauge, ShieldAlert, Users } from "lucide-react";
+import { useMemo } from "react";
+import { Activity, ArrowRight, Beaker, CheckCircle2, CircleHelp, Gauge, ShieldAlert, Users } from "lucide-react";
 import type { PlaybookId } from "./data";
 
 type Props = {
@@ -9,57 +9,151 @@ type Props = {
   auditClicks: number; stakeholderApproved: boolean;
   usage: Record<PlaybookId, number>; remainingCredits: number; totalCredits: number;
 };
-const stages = [
-  { name: "Individual activation", definition: "A distinct analyst completes a meaningful financial deliverable.", event: "workflow_completed", evidence: "Successful completion tied to a user, deal, and playbook." },
-  { name: "Repeat engagement", definition: "The analyst returns in a separate session and completes another meaningful workflow.", event: "workflow_completed + session_id", evidence: "Distinct session IDs and timestamps; not repeated clicks or same-session reruns." },
-  { name: "Team adoption", definition: "At least one additional distinct deal-team member completes a workflow.", event: "team_member_workflow_completed", evidence: "Distinct user IDs with successful workflow completions; seat provisioning alone is insufficient." },
-  { name: "Cross-group expansion", definition: "A second group receives and uses a shared workflow or deliverable.", event: "shared_artifact_opened", evidence: "Completed handoff plus recipient activity; a selected sharing toggle is not adoption." },
-  { name: "Commercial expansion", definition: "The account expands paid seats, committed usage, or contracted scope.", event: "contract_or_billing_change", evidence: "Authoritative CRM, billing, procurement, and contract records." },
+
+const decisions = [
+  {
+    number: "01", title: "Role-based starting points", area: "Onboarding",
+    problem: "Starting from a blank workspace can add setup and decision friction before an analyst reaches a useful workflow.",
+    decision: "Preload a role-specific deal context and recommend a relevant starting playbook.",
+    rationale: "Give the analyst a concrete next step instead of asking them to configure the entire workspace first.",
+    outcome: "Reduce time to first useful workflow.",
+    tradeoff: "Relevant defaults can accelerate onboarding, but may feel restrictive when the analyst's immediate task differs.",
+  },
+  {
+    number: "02", title: "Deliverable-based credit pricing", area: "Usage economics",
+    problem: "Abstract consumption units make it difficult to anticipate the cost of completing a task.",
+    decision: "Show credit costs beside specific playbooks and their expected deliverables.",
+    rationale: "Connect consumption to a banker-recognizable unit of work rather than asking users to reason about credits in isolation.",
+    outcome: "Make workflow costs more predictable and support deal-level budgeting.",
+    tradeoff: "Transparency can build confidence, but showing a cost before execution may increase hesitation.",
+  },
+  {
+    number: "03", title: "Source inspection and review", area: "Trust & control",
+    problem: "Financial outputs need to be inspected, challenged, and reviewed before they can inform consequential work.",
+    decision: "Make output cells inspectable; expose source classification and calculation details; provide an explicit review action.",
+    rationale: "Keep evidence and calculation context close to the number being evaluated, with a human review step rather than implying the output is self-validating.",
+    outcome: "Improve transparency and support analyst oversight.",
+    tradeoff: "More reviewability adds interaction overhead. Synthetic demo values do not establish source accuracy or production-grade provenance.",
+    featured: true,
+  },
+  {
+    number: "04", title: "Saved project outputs", area: "Workflow continuity",
+    problem: "Losing access to completed work when switching workflows can create repetitive effort and unnecessary reruns.",
+    decision: "Preserve project outputs and let the analyst reopen a saved result without rerunning the playbook.",
+    rationale: "Treat generated work as a project artifact that should remain accessible, not as a transient screen state.",
+    outcome: "Support continuity and avoid redundant demo execution and credit deduction.",
+    tradeoff: "Saved outputs need clear versioning, freshness, and provenance. This prototype stores run metadata and synthetic results locally in the browser, not shared immutable snapshots.",
+    featured: true,
+  },
+  {
+    number: "05", title: "Role-based team access", area: "Collaboration",
+    problem: "Deal teams include stakeholders who need different levels of participation, from analysis to review.",
+    decision: "Demonstrate analyst, associate, VP, and MD access patterns, including review-oriented roles.",
+    rationale: "Model collaboration around the stakeholder's job instead of assuming every participant needs the same capabilities.",
+    outcome: "Show how an individual workflow could extend into a broader deal-team process.",
+    tradeoff: "Granular collaboration introduces permissioning, confidentiality, audit, and governance requirements. Access and approval in this prototype are simulated only.",
+  },
 ];
+
+const growthSteps = [
+  { title: "First value", detail: "Complete a relevant financial workflow.", evidence: "Demo completion is observable here; analyst value is not yet validated." },
+  { title: "Repeat value", detail: "Reopen and build on previous work across sessions.", evidence: "Separate local demo sessions can be simulated; real retention is not measured." },
+  { title: "Team value", detail: "Bring other deal-team members into review.", evidence: "Seats and group access are simulated; teammate activity is not instrumented." },
+  { title: "Account value", detail: "Expand workflows across teams when utility is established.", evidence: "Requires validated usage plus authoritative commercial records." },
+];
+
 export function GrowthLens(p: Props) {
-  const [tab, setTab] = useState<"control" | "variant">("variant");
   const sessions = useMemo(() => new Set(p.workflowSessionIds).size, [p.workflowSessionIds]);
-  const status = [
-    { text: p.completedWorkflows ? "Demo signal observed" : "Awaiting demo action", kind: p.completedWorkflows ? "demo" : "pending" },
-    { text: sessions >= 2 ? "Demo signal across sessions" : "Not demonstrated", kind: sessions >= 2 ? "demo" : "pending" },
-    { text: "Seat configuration only", kind: "simulated" },
-    { text: p.shares >= 2 ? "Sharing intent simulated" : "Not demonstrated", kind: "simulated" },
-    { text: "Not instrumented", kind: "missing" },
-  ] as const;
-  return <section aria-label="PM Growth Lens dashboard" className="animate-in fade-in duration-300 space-y-6">
-    <div className="rounded-xl border border-warning/50 bg-warning/5 p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-warning">Product growth strategy · illustrative</div><h1 className="mt-1 text-2xl font-semibold tracking-tight">From analyst value to deal-team adoption</h1><p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">Growth thesis: make high-value financial deliverables easier to complete, repeat, review, and share—then validate whether that utility expands across an institutional account.</p><p className="mt-2 text-xs text-muted-foreground">{p.project} · {p.persona} · Demo session {p.sessionNumber}</p></div><div className="rounded-lg border border-warning/40 bg-card px-3 py-2 text-xs"><span className="block text-muted-foreground">Evidence mode</span><strong className="text-warning">Local demo simulation</strong></div></div>
-      <div className="mt-4 rounded-md bg-card/80 p-3 text-sm"><strong>Executive readout:</strong> {p.completedWorkflows ? "Individual workflow value has been demonstrated in this local session." : "The first meaningful workflow completion is the activation moment to validate."} No customer telemetry, retention cohorts, conversion data, or commercial account records are connected.</div>
-    </div>
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Metric icon={<Activity className="h-4 w-4"/>} label="Completed workflows" value={String(p.completedWorkflows)} note="Local successful demo runs"/>
-      <Metric icon={<Gauge className="h-4 w-4"/>} label="Distinct demo sessions" value={String(sessions)} note="Session IDs generated in this browser flow"/>
-      <Metric icon={<Users className="h-4 w-4"/>} label="Configured seats" value={String(p.activeSeats)} note="Not evidence of active teammate usage"/>
-      <Metric icon={<Building2 className="h-4 w-4"/>} label="Commercial expansion" value="—" note="Not instrumented; no billing or CRM"/>
-    </div>
-    <div className="grid gap-5 xl:grid-cols-[1.25fr_0.75fr]">
-      <div className="rounded-xl border border-border bg-card p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-semibold">Adoption journey</h2><p className="mt-1 text-xs text-muted-foreground">Stage definitions, required events, and the evidence bar for enterprise adoption.</p></div><span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-medium text-muted-foreground">5 stages · proposed measurement model</span></div>
-        <ol className="mt-5 space-y-3">{stages.map((s,i)=><li key={s.name} className="rounded-lg border border-border p-3"><div className="flex flex-wrap items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-muted font-mono text-xs">{i+1}</span><strong className="flex-1 text-sm">{s.name}</strong><Status kind={status[i]!.kind}>{status[i]!.text}</Status></div><p className="mt-2 text-xs leading-relaxed text-muted-foreground">{s.definition}</p><div className="mt-2 grid gap-1 rounded-md bg-muted/50 p-2 text-[11px] sm:grid-cols-2"><div><span className="font-semibold text-foreground">Proposed event</span><div className="font-mono text-muted-foreground">{s.event}</div></div><div><span className="font-semibold text-foreground">Evidence required</span><div className="text-muted-foreground">{s.evidence}</div></div></div></li>)}</ol>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border p-3"><div><div className="text-sm font-medium">Test repeat engagement locally</div><p className="text-xs text-muted-foreground">Start a new demo session, return to Analyst Experience, and complete another workflow.</p></div><button onClick={p.onStartNextSession} className="rounded-md border border-border px-3 py-2 text-xs font-medium hover:bg-muted">Start next demo session <ArrowRight className="ml-1 inline h-3 w-3"/></button></div>
-      </div>
-      <div className="space-y-5">
-        <div className="rounded-xl border border-border bg-card p-5"><div className="flex items-center gap-2"><Beaker className="h-4 w-4 text-primary"/><h2 className="text-base font-semibold">Experiment spotlight</h2></div><div className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-warning">Proposed · not running</div><h3 className="mt-3 text-sm font-semibold">Deliverable-based credit visibility</h3><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Does showing the credit cost beside a concrete financial deliverable improve successful workflow completion without creating pricing friction?</p>
-          <div className="mt-3 flex rounded-md bg-muted p-1" role="tablist" aria-label="Experiment experience"><button role="tab" aria-selected={tab==="control"} onClick={()=>setTab("control")} className={`flex-1 rounded px-2 py-1.5 text-xs ${tab==="control"?"bg-card shadow-sm":"text-muted-foreground"}`}>Control</button><button role="tab" aria-selected={tab==="variant"} onClick={()=>setTab("variant")} className={`flex-1 rounded px-2 py-1.5 text-xs ${tab==="variant"?"bg-card shadow-sm":"text-muted-foreground"}`}>Variant</button></div>
-          <div className="mt-2 rounded-md border border-border p-3 text-xs"><strong>{tab==="control"?"Credit balance only":"Deliverable + per-playbook credit cost"}</strong><p className="mt-1 text-muted-foreground">{tab==="control"?"Show project pool balance without emphasizing the unit cost beside each playbook.":"Display credit cost alongside the expected comps strip, audit, or research deliverable."}</p></div>
-          <dl className="mt-3 space-y-2 text-xs"><Readout label="Primary metric" value="Successful workflow completion rate among eligible users"/><Readout label="Guardrails" value="Abandonment, time-to-completion, workflow quality, and user trust"/><Readout label="Decision rule" value="Pre-register minimum detectable effect, sample size, duration, and guardrail thresholds before launch."/></dl><div className="mt-3 rounded-md bg-warning/5 p-2 text-[11px] text-warning">No experiment results, uplift, statistical significance, or causal relationship are available.</div>
+  return <section aria-label="PM Growth Lens" className="animate-in fade-in duration-300 space-y-6">
+    <header className="rounded-xl border border-border bg-card p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">Product rationale · Analyst Experience</div>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">PM Growth Lens</h1>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">Help financial analysts complete, inspect, and reuse high-value deal workflows with greater transparency and less repetitive effort.</p>
+          <p className="mt-2 text-xs text-muted-foreground">{p.project} · {p.persona} · Demo session {p.sessionNumber}</p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-5"><h2 className="text-base font-semibold">Expansion opportunities</h2><p className="mt-1 text-xs text-muted-foreground">Product bets to validate—not inferred customer demand.</p><ul className="mt-3 space-y-3 text-xs"><Opportunity title="Recurring comps monitoring" signal="Successful one-off comps workflow" bet="Offer monitored peer-set and estimate updates" measure="Repeat monitoring sessions and reviewed changes"/><Opportunity title="Shared deal review" signal="Interest in senior and cross-group review" bet="Governed handoff with comments and provenance" measure="Distinct recipient opens and review completion"/><Opportunity title="Usage budgeting" signal="Project-pool consumption visibility" bet="Forecast credits against deal milestones" measure="Budget forecast accuracy and workflow completion"/></ul></div>
+        <div className="rounded-lg border border-warning/40 bg-warning/5 px-3 py-2 text-xs"><span className="block text-muted-foreground">Evidence status</span><strong className="text-warning">Local prototype · hypotheses, not validated findings</strong></div>
       </div>
-    </div>
-    <div className="grid gap-5 lg:grid-cols-2">
-      <div className="rounded-xl border border-border bg-card p-5"><h2 className="text-base font-semibold">Executive readout</h2><dl className="mt-3 space-y-3 text-xs"><Readout label="Growth thesis" value="Anchor consumption to useful deliverables, then earn repeat and team adoption through trusted financial workflows."/><Readout label="Evidence today" value={`${p.completedWorkflows} local workflow completions · ${sessions} distinct demo sessions · ${p.auditClicks} inspector interactions.`}/><Readout label="Biggest unknown" value="Whether successful individual workflows lead to repeat use, active teammate participation, and broader account adoption."/><Readout label="Recommended next experiment" value="Test contextualized credit pricing against a credit-balance-only control, with completion and trust guardrails."/><Readout label="Key risk" value="Pricing friction or misleading engagement metrics could undermine trust in a high-stakes institutional workflow."/></dl></div>
-      <div className="rounded-xl border border-border bg-card p-5"><h2 className="text-base font-semibold">Measurement & governance</h2><ul className="mt-3 space-y-2 text-xs text-muted-foreground"><li>• Define user, deal, firm, session, workflow, and artifact identifiers before production instrumentation.</li><li>• Separate product events from billing, CRM, contract, and procurement systems of record.</li><li>• Deduplicate retries and exclude failed, cancelled, and test runs from activation metrics.</li><li>• Use role-appropriate access, retention policies, and auditability for institutional telemetry.</li><li>• Do not infer trust from clicks, adoption from seats, or expansion from simulated approval.</li></ul><div className="mt-3 rounded-md border border-warning/40 bg-warning/5 p-3 text-[11px] text-warning"><ShieldAlert className="mr-1 inline h-3.5 w-3.5"/>All values on this screen are local prototype state. Proposed events are a future measurement contract, not an implemented analytics pipeline.</div></div>
-    </div>
-    <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground"><strong>Usage economics snapshot:</strong> {p.remainingCredits} / {p.totalCredits} demo credits remain. Current playbook: {p.activePlaybook ?? "none"} · Comps {p.usage.comps} cr · VDR {p.usage.vdr} cr · Research {p.usage.capex} cr. Senior review: {p.stakeholderApproved ? "simulated locally" : "not recorded"}; review clicks ({p.auditClicks}) are not trust or retention metrics.</div>
+    </header>
+
+    <section aria-labelledby="product-decisions-heading">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+        <div><h2 id="product-decisions-heading" className="text-lg font-semibold">Product decisions</h2><p className="mt-1 text-xs text-muted-foreground">The analyst friction, product choice, intended outcome, and trade-off behind the experience.</p></div>
+        <span className="text-[10px] text-muted-foreground">Design rationale inferred from this prototype</span>
+      </div>
+      <div className="grid gap-3 lg:grid-cols-2">
+        {decisions.map((d) => <article key={d.number} className={`rounded-xl border bg-card p-4 ${d.featured ? "border-primary/40" : "border-border"}`}>
+          <div className="flex items-center gap-2"><span className="font-mono text-xs text-primary">{d.number}</span><span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{d.area}</span>{d.featured && <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">Trust / continuity</span>}</div>
+          <h3 className="mt-2 text-sm font-semibold">{d.title}</h3>
+          <div className="mt-3 space-y-2.5 text-xs leading-relaxed">
+            <DecisionRow label="Analyst problem" value={d.problem}/>
+            <DecisionRow label="Product decision" value={d.decision}/>
+            <DecisionRow label="Why this approach" value={d.rationale}/>
+            <DecisionRow label="Intended outcome" value={d.outcome}/>
+            <DecisionRow label="Trade-off" value={d.tradeoff}/>
+          </div>
+        </article>)}
+      </div>
+    </section>
+
+    <section className="rounded-xl border border-border bg-card p-5" aria-labelledby="growth-logic-heading">
+      <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 id="growth-logic-heading" className="text-lg font-semibold">Growth logic</h2><p className="mt-1 text-xs text-muted-foreground">How analyst utility could translate into broader adoption—each step requires separate evidence.</p></div><span className="rounded-full bg-muted px-2.5 py-1 text-[10px] text-muted-foreground">Proposed progression</span></div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {growthSteps.map((s,i)=><div key={s.title} className="rounded-lg border border-border p-3">
+          <div className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-muted font-mono text-xs">{i+1}</span><strong className="text-sm">{s.title}</strong></div>
+          <p className="mt-2 text-xs leading-relaxed">{s.detail}</p>
+          <p className="mt-2 border-t border-border pt-2 text-[11px] leading-relaxed text-muted-foreground">{s.evidence}</p>
+        </div>)}
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <Metric icon={<Activity className="h-4 w-4"/>} label="Completed demo runs" value={String(p.completedWorkflows)} note="A demo workflow completed successfully. Analyst value remains unvalidated."/>
+        <Metric icon={<Gauge className="h-4 w-4"/>} label="Distinct demo sessions" value={String(sessions)} note="Local session IDs; not a retention cohort."/>
+        <Metric icon={<Users className="h-4 w-4"/>} label="Configured seats" value={String(p.activeSeats)} note="Seat configuration only; teammate usage unverified."/>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border p-3">
+        <div><div className="text-sm font-medium">Illustrate repeat value</div><p className="text-xs text-muted-foreground">Start another local demo session and complete a second workflow. This does not measure customer retention.</p></div>
+        <button onClick={p.onStartNextSession} className="rounded-md border border-border px-3 py-2 text-xs font-medium hover:bg-muted">Start next demo session <ArrowRight className="ml-1 inline h-3 w-3"/></button>
+      </div>
+    </section>
+
+    <section className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+      <div className="rounded-xl border border-border bg-card p-5">
+        <div className="flex items-center gap-2"><Beaker className="h-4 w-4 text-primary"/><h2 className="text-base font-semibold">Proposed experiment: Contextual credit pricing</h2></div>
+        <div className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-warning">Proposal only · not running · no experiment data</div>
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Hypothesis: Showing credit cost alongside the expected deliverable improves informed workflow selection and completion.</p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <div className="rounded-md border border-border p-3"><strong className="text-xs">Control</strong><p className="mt-1 text-xs text-muted-foreground">Credit balance only.</p></div>
+          <div className="rounded-md border border-primary/30 bg-primary/5 p-3"><strong className="text-xs">Variant</strong><p className="mt-1 text-xs text-muted-foreground">Credit balance plus per-playbook cost beside the expected deliverable.</p></div>
+        </div>
+        <dl className="mt-3 space-y-2 text-xs">
+          <Readout label="Primary metric" value="Successful workflow completion among eligible users."/>
+          <Readout label="Guardrails" value="Abandonment, time to completion, output quality, and user-reported pricing clarity."/>
+          <Readout label="Before launch" value="Define eligibility, randomization unit, minimum detectable effect, sample size, duration, and guardrail thresholds."/>
+        </dl>
+        <p className="mt-3 rounded-md bg-warning/5 p-2 text-[11px] text-warning">The Control and Variant above describe proposed experiences; this tab does not change the Analyst Experience or run an A/B test.</p>
+      </div>
+      <div className="rounded-xl border border-border bg-card p-5">
+        <h2 className="text-base font-semibold">Measurement & risks</h2>
+        <div className="mt-3 space-y-3 text-xs">
+          <Readout label="What this prototype shows" value="Local demo runs, simulated sessions, configured seats, simulated sharing and review interactions."/>
+          <Readout label="What remains unmeasured" value="Analyst task success, output quality, time saved, repeat customer usage, teammate participation, trust, and willingness to pay."/>
+          <Readout label="Instrumentation required" value="Stable user, firm, deal, session, workflow, and artifact IDs; deduplicated successful events; failure and test-run exclusions."/>
+          <Readout label="Systems of record" value="Use product telemetry for behavior and authoritative billing, CRM, contract, and procurement records for commercial expansion."/>
+          <Readout label="Governance" value="Apply role-appropriate access, retention, auditability, and controls for sensitive institutional data."/>
+        </div>
+        <div className="mt-4 rounded-md border border-warning/40 bg-warning/5 p-3 text-[11px] text-warning"><ShieldAlert className="mr-1 inline h-3.5 w-3.5"/>Do not infer trust from clicks, adoption from seats, recipient usage from simulated sharing, or expansion from simulated approval.</div>
+      </div>
+    </section>
+
+    <section className="rounded-xl border border-border bg-card p-5">
+      <div className="flex items-center gap-2"><CircleHelp className="h-4 w-4 text-primary"/><h2 className="text-base font-semibold">PM recommendation</h2></div>
+      <p className="mt-3 text-sm leading-relaxed">Prioritize validating whether source inspection and saved project outputs improve analyst confidence and workflow continuity. These address consequential moments in the Analyst Experience; contextual credit pricing is a focused follow-on experiment. Before interpreting adoption, instrument successful task completion and repeat use, then validate team participation with distinct-user activity—not configured seats or simulated sharing.</p>
+      <p className="mt-3 text-xs text-muted-foreground">Key dependencies: real source-backed outputs, immutable versioned artifacts, freshness indicators, production permissions, and customer evidence. Current prototype state is local and synthetic; no live analytics, integrations, billing, or shared persistence are connected.</p>
+    </section>
   </section>;
 }
-function Metric({icon,label,value,note}:{icon:React.ReactNode;label:string;value:string;note:string}){return <div className="rounded-xl border border-border bg-card p-4"><div className="flex items-center gap-2 text-xs text-muted-foreground">{icon}{label}</div><div className="mt-2 text-2xl font-semibold tabular-nums">{value}</div><p className="mt-1 text-[11px] text-muted-foreground">{note}</p></div>;}
-function Status({kind,children}:{kind:"demo"|"pending"|"simulated"|"missing";children:React.ReactNode}){const styles={demo:"bg-success/10 text-success",pending:"bg-muted text-muted-foreground",simulated:"bg-warning/10 text-warning",missing:"bg-warning/10 text-warning"};return <span className={`rounded-full px-2 py-1 text-[10px] font-medium ${styles[kind]}`}>{children}</span>;}
-function Opportunity({title,signal,bet,measure}:{title:string;signal:string;bet:string;measure:string}){return <li className="border-t border-border pt-3 first:border-0 first:pt-0"><strong>{title}</strong><p className="mt-1 text-muted-foreground">Signal: {signal}</p><p className="text-muted-foreground">Product bet: {bet}</p><p className="text-muted-foreground">Validate with: {measure}</p></li>;}
-function Readout({label,value}:{label:string;value:string}){return <div><dt className="font-semibold">{label}</dt><dd className="mt-0.5 leading-relaxed text-muted-foreground">{value}</dd></div>;}
+
+function DecisionRow({label,value}:{label:string;value:string}) { return <div><div className="font-semibold text-foreground">{label}</div><p className="mt-0.5 text-muted-foreground">{value}</p></div>; }
+function Metric({icon,label,value,note}:{icon:React.ReactNode;label:string;value:string;note:string}) { return <div className="rounded-lg border border-border bg-background p-3"><div className="flex items-center gap-2 text-xs text-muted-foreground">{icon}{label}</div><div className="mt-2 text-2xl font-semibold tabular-nums">{value}</div><p className="mt-1 text-[11px] text-muted-foreground">{note}</p></div>; }
+function Readout({label,value}:{label:string;value:string}) { return <div><dt className="font-semibold">{label}</dt><dd className="mt-0.5 leading-relaxed text-muted-foreground">{value}</dd></div>; }
