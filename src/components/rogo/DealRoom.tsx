@@ -100,7 +100,7 @@ export function DealRoom() {
     setRemainingCredits((n) => n + 100);
     setTotalPoolCredits((n) => n + 100);
     setPoolDepleted(false);
-    toast.success("+100 credits added to project pool");
+    toast.success("Demo simulation: +100 non-purchasable credits added locally; no billing or payment occurred.");
   }
 
   function pickCell(key: string) {
@@ -328,9 +328,9 @@ export function DealRoom() {
               </div>
 
               <aside className="rounded-lg border border-border bg-card p-5">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Source Inspector</div>
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Demo Data Inspector</div>
                 {!citation ? (
-                  <p className="mt-6 text-sm text-muted-foreground">Click any cell to inspect its source filing, verbatim excerpt and formula audit trail.</p>
+                  <p className="mt-6 text-sm text-muted-foreground">Select a cell to inspect illustrative inputs, provenance warnings, and calculations. No source filing or executed agreement is connected.</p>
                 ) : (
                   <div className="mt-3 space-y-4 animate-in fade-in duration-200">
                     <div className="font-mono text-xs leading-relaxed text-primary">{citation.source}</div>
@@ -343,9 +343,9 @@ export function DealRoom() {
                     </div>
                     <Button onClick={verifyCell} disabled={!cell || locked.has(cell)}
                       className="flex w-full items-center justify-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:bg-success">
-                      {cell && locked.has(cell) ? <><Lock className="h-4 w-4" />Verified & Locked</> : <><Check className="h-4 w-4" />Verify & Lock Cell</>}
+                      {cell && locked.has(cell) ? <><Lock className="h-4 w-4" />Reviewed in Demo</> : <><Check className="h-4 w-4" />Mark Reviewed (Local Demo)</>}
                     </Button>
-                    <div className="font-mono text-[11px] text-muted-foreground">{locked.size} cell{locked.size === 1 ? "" : "s"} signed off · {auditClicks} audit clicks this deal</div>
+                    <div className="font-mono text-[11px] text-muted-foreground">{locked.size} cell{locked.size === 1 ? "" : "s"} marked reviewed locally · {auditClicks} review interactions this deal</div>
                   </div>
                 )}
                 <PmNote show={pm}>Audit interactions are local demo events only. No conversion correlation is established. Validate hypotheses with instrumented cohorts before making causal claims.</PmNote>
@@ -404,7 +404,7 @@ export function DealRoom() {
               </div>
 
               <div className="rounded-lg border border-border bg-card p-5">
-                <div className="font-semibold">Live Network Effect & Excel Sync Preview</div>
+                <div className="font-semibold">Simulated Team Invitation Preview</div>
                 <div className="mt-4 overflow-hidden rounded-md border border-border font-mono text-xs">
                   <div className="flex items-center gap-2 border-b border-border bg-primary px-3 py-1.5 text-primary-foreground"><FileSpreadsheet className="h-3.5 w-3.5" />{(seatInfo.project.split(" —")[0] ?? seatInfo.project).replace(" ", "_")}_Comps_v1.xlsx</div>
                   <div className="border-b border-border bg-muted px-3 py-1 text-muted-foreground">fx  =ROGO.CITE("CRWD","EV","10-Q:2026-09:Note9")</div>
@@ -427,7 +427,7 @@ export function DealRoom() {
                   {vpOpened ? "VP activated ✓" : "Simulate VP Review & Approval"}
                 </button>
                 <button onClick={() => setDrawer(true)} className="mt-2 w-full rounded-md border border-border px-4 py-2 text-sm hover:bg-muted">View Pricing & Expansion Triggers</button>
-                <PmNote show={pm}>The .xlsx is the viral vector: it travels by email to people who never saw Rogo, and every =ROGO.CITE() cell is an in-context activation prompt.</PmNote>
+                <PmNote show={pm}>Hypothesis only: a secure workbook share could introduce colleagues to a deal workflow. This prototype does not create or sync an XLSX file, send invitations, or provide SSO.</PmNote>
               </div>
             </div>
           </section>
@@ -507,7 +507,7 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
             <Toggle on={overdraft} onChange={setOverdraft} label="Auto-Buffer Overdraft" />
           </div>
           <div className={`mt-1 font-mono text-xs ${overdraft ? "text-success" : "text-muted-foreground"}`}>{overdraft ? "Auto-Buffer Overdraft Active (+25 Grace Credits)" : "Hard stop at 0 credits"}</div>
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">A hard paywall mid-deal — at 1 AM before a bid deadline — destroys trust in the tool that the analyst just staked their model on. Grace credits keep work flowing; the overage is reconciled with a smart post-deal pool top-up.</p>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">A hard paywall mid-deal — at 1 AM before a bid deadline — destroys trust in the tool that the analyst just staked their model on. Grace credits keep work flowing; this local simulation has no billing, invoice, payment authorization, or post-deal reconciliation.</p>
           <Button onClick={topUp} className="mt-3 h-auto w-full whitespace-normal rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Simulate 1-Click Deal Pool Top-Up (+100 Credits)</Button>
         </div>
         <div className="mt-6">
