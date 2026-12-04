@@ -67,6 +67,9 @@ function reviewThreeCells() {
 }
 
 function simulateVpReview() {
+  if (!screen.queryByRole("switch", { name: /Priya Raman/ })) {
+    fireEvent.click(screen.getByRole("button", { name: /Add Seat · Vice President/ }));
+  }
   fireEvent.click(screen.getByRole("button", { name: /Simulate VP Review & Approval/ }));
 }
 
@@ -334,6 +337,27 @@ describe("Deal room prototype rules", () => {
     expect(screen.getAllByText("Commercial expansion").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Not instrumented")).toBeInTheDocument();
     expect(screen.getByText(/not observed customer events/)).toBeInTheDocument();
+  });
+
+  it("requires an active VP seat before enabling simulated VP review", () => {
+    launch();
+    const review = screen.getByRole("button", { name: /Simulate VP Review & Approval/ });
+    expect(review).toBeDisabled();
+    expect(screen.getByText(/Add and enable a Vice President seat/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Add Seat · Vice President/ }));
+    expect(review).toBeEnabled();
+    const vpToggle = screen.getByRole("switch", { name: "Priya Raman" });
+    fireEvent.click(vpToggle);
+    expect(review).toBeDisabled();
+    expect(screen.getByText(/Add and enable a Vice President seat/)).toBeInTheDocument();
+
+    fireEvent.click(vpToggle);
+    expect(review).toBeEnabled();
+    fireEvent.click(review);
+    expect(screen.getByRole("button", { name: "VP review simulated ✓" })).toBeDisabled();
+    expect(screen.getByRole("switch", { name: "Priya Raman" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByRole("switch", { name: "Marcus Vance" })).not.toBeInTheDocument();
   });
 
   it("adds Leveraged Finance only after explicit simulated confirmation and updates Watchtower", () => {
