@@ -485,7 +485,7 @@ export function DealRoom() {
                       <span>{t.name}<span className="text-muted-foreground">, {t.role}</span></span>
                       <div className="flex items-center gap-2">
                         <Toggle on={t.on} onChange={(v) => { if (t.role === "Vice President" && !v) { setStakeholderApproved(false); setVpOpened(false); } setTeam((ts) => ts.map((x, j) => (j === i ? { ...x, on: v } : x))); }} label={t.name} />
-                        {i > 0 && <button aria-label="Remove" onClick={() => { if (t.role === "Vice President") { setStakeholderApproved(false); setVpOpened(false); } setTeam((ts) => ts.filter((_, j) => j !== i)); }}><X className="h-4 w-4 text-muted-foreground" /></button>}
+                        <button aria-label="Remove" onClick={() => { if (t.role === "Vice President") { setStakeholderApproved(false); setVpOpened(false); } setTeam((ts) => ts.filter((_, j) => j !== i)); }}><X className="h-4 w-4 text-muted-foreground" /></button>}
                       </div>
                     </div>
                   ))}
