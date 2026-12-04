@@ -388,7 +388,7 @@ export function DealRoom() {
                     { r: "Deal Associate", d: "Full Agent Access — Shared Pool", n: "Daniel Okafor, Associate — TMT" },
                     { r: "2nd Analyst", d: "Co-Modeler — Shared Pool", n: "Sophie Lin, Analyst — TMT" },
                   ].map((o) => (
-                    <button key={o.r} disabled={team.length >= 4} onClick={() => { setTeam((ts) => [...ts, { name: o.n.split(",")[0] ?? o.n, role: o.n.split(", ")[1] ?? o.r, on: true }]); }}
+                    <button key={o.r} disabled={team.length >= 4 || team.some((t) => t.role === o.r)} onClick={() => { setTeam((ts) => ts.some((t) => t.role === o.r) ? ts : [...ts, { name: o.n.split(",")[0] ?? o.n, role: o.r, on: true }]); }}
                       className="rounded-md border border-dashed border-border p-3 text-left text-xs hover:border-primary hover:bg-primary/5 disabled:opacity-50">
                       <div className="flex items-center gap-1 font-semibold"><Plus className="h-3 w-3" />Add Seat · {o.r}</div>
                       <div className="mt-0.5 text-muted-foreground">{o.d}</div>
@@ -400,14 +400,14 @@ export function DealRoom() {
                   {shares >= 2 ? <Check className="h-3.5 w-3.5 shrink-0" /> : <Plus className="h-3.5 w-3.5 shrink-0" />}
                   Loop in Leveraged Finance Group (Cross-Team Diligence)
                 </Button>
-                <PmNote show={pm}>MD seats are free read/audit views: they cost nothing but put the decision-maker inside the product. Paid seats share one pool, so each invite raises consumption without a new procurement cycle.</PmNote>
+                <PmNote show={pm}>Hypothesis: read-only stakeholder access may reduce collaboration friction, while active seats may drive shared compute usage. Pricing and procurement behavior are not validated in this prototype.</PmNote>
               </div>
 
               <div className="rounded-lg border border-border bg-card p-5">
                 <div className="font-semibold">Simulated Team Invitation Preview</div>
                 <div className="mt-4 overflow-hidden rounded-md border border-border font-mono text-xs">
-                  <div className="flex items-center gap-2 border-b border-border bg-primary px-3 py-1.5 text-primary-foreground"><FileSpreadsheet className="h-3.5 w-3.5" />{(seatInfo.project.split(" —")[0] ?? seatInfo.project).replace(" ", "_")}_Comps_v1.xlsx</div>
-                  <div className="border-b border-border bg-muted px-3 py-1 text-muted-foreground">fx  =ROGO.CITE("CRWD","EV","10-Q:2026-09:Note9")</div>
+                  <div className="flex items-center gap-2 border-b border-border bg-primary px-3 py-1.5 text-primary-foreground"><FileSpreadsheet className="h-3.5 w-3.5" />Illustrative_Comps_Preview.csv</div>
+                  <div className="border-b border-border bg-muted px-3 py-1 text-muted-foreground">Illustrative demo values · no source link</div>
                   <table className="w-full">
                     <tbody>
                       {[["", "A", "B", "C"], ["1", "Ticker", "EV ($B)", "EV/NTM Rev"], ...COMPS.slice(0, 4).map((c, i) => [String(i + 2), c.ticker, c.ev.toFixed(1), (c.ev / c.rev).toFixed(1) + "x"])].map((row, i) => (
@@ -418,11 +418,11 @@ export function DealRoom() {
                     </tbody>
                   </table>
                   <div className="border-t border-border bg-card p-3 font-sans">
-                    <div className="text-xs font-medium">Clicked B5 → Rogo citation requires a deal seat</div>
+                    <div className="text-xs font-medium">Cell selection opens a local demo provenance panel</div>
                     <div className="mt-2 rounded border border-primary/30 bg-primary/5 px-3 py-2 text-xs">Simulated invite preview only: <span className="font-semibold">Join “{seatInfo.project}”</span>. Firm identity and access approval required in production.</div>
                   </div>
                 </div>
-                <button disabled={vpOpened} onClick={() => { setVpOpened(true); setStakeholderApproved(true); setTeam((ts) => ts.some((t) => t.name === "Marcus Vance") ? ts : [...ts, { name: "Marcus Vance", role: "VP — simulated reviewer", on: true }]); toast.success("Simulated VP review recorded locally. No real user was invited and no external approval occurred."); }}
+                <button disabled={vpOpened} onClick={() => { setVpOpened(true); setStakeholderApproved(true); setTeam((ts) => ts.some((t) => t.role === "Vice President") ? ts : [...ts, { name: "Marcus Vance", role: "Vice President", on: true }]); toast.success("Simulated VP review recorded locally. No real user was invited and no external approval occurred."); }}
                   className="mt-4 w-full rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
                   {vpOpened ? "VP activated ✓" : "Simulate VP Review & Approval"}
                 </button>
