@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DealRoom } from "@/components/rogo/DealRoom";
+import { COMPS, compValue } from "@/components/rogo/data";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -72,6 +73,21 @@ function triggerValue(label: string) {
   if (!row) throw new Error(`Missing trigger: ${label}`);
   return row;
 }
+
+describe("Trading comps data integrity", () => {
+  it("reconciles EV to market cap plus debt less cash for all six illustrative companies", () => {
+    for (const company of COMPS) {
+      expect(company.mcap + company.debt - company.cash).toBeCloseTo(company.ev, 8);
+    }
+  });
+
+  it("derives EV / NTM revenue and Rule of 40 from the displayed inputs", () => {
+    for (const company of COMPS) {
+      expect(compValue(company, "mult")).toBeCloseTo(company.ev / company.rev, 10);
+      expect(compValue(company, "r40")).toBeCloseTo(company.growth + company.fcfMargin, 10);
+    }
+  });
+});
 
 describe("Deal room prototype rules", () => {
   beforeEach(() => {
@@ -224,6 +240,9 @@ describe("Deal room prototype rules", () => {
   it("defaults to six companies, seven columns and CrowdStrike's 15.0x citation", () => {
     launch();
     const table = screen.getByRole("table");
+    expect(screen.getByText(/Valuation snapshot/)).toBeInTheDocument();
+    expect(screen.getAllByText(/November 30, 2026/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/forward estimate-style inputs/)).toBeInTheDocument();
     expect(within(table).getAllByRole("columnheader")).toHaveLength(7);
     expect(within(table).getAllByRole("row")).toHaveLength(9);
     const crwd = within(table).getByText("CrowdStrike").closest("tr");
@@ -234,7 +253,15 @@ describe("Deal room prototype rules", () => {
     expect(inspector).toHaveTextContent("Market Capitalization ($86.9B)");
     expect(inspector).toHaveTextContent("Debt ($0.8B)");
     expect(inspector).toHaveTextContent("Cash & Short-Term Investments ($3.5B)");
-    expect(inspector).toHaveTextContent("= $84.2B");
+    expect(inspector).toHaveTextContent("= EV ($84.2B)");
+    expect(inspector).toHaveTextContent("Synthetic spot valuation inputs");
+    expect(inspector).toHaveTextContent("November 30, 2026");
+    fireEvent.click(within(crwd).getAllByLabelText("Inspect source value")[2]);
+    expect(inspector).toHaveTextContent("Derived valuation multiple");
+    expect(inspector).toHaveTextContent("December 1, 2026 – November 30, 2027");
+    fireEvent.click(within(crwd).getAllByLabelText("Inspect source value")[5]);
+    expect(inspector).toHaveTextContent("LTM growth + LTM FCF margin");
+    expect(inspector).toHaveTextContent("This is not an NTM metric.");
     expect(screen.getByRole("button", { name: "Mark Reviewed (Local Demo)" })).toBeEnabled();
   });
 

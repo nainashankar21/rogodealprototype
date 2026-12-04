@@ -13,21 +13,26 @@ export const PLAYBOOKS: { id: PlaybookId; label: string; credits: number; trace:
   { id: "capex", label: "Compare Illustrative FY24 vs. FY25 CapEx Inputs (Unverified)", credits: 2, trace: ["Loading synthetic FY24 and FY25 inputs...", "Displaying unverified CapEx attribution assumptions...", "Displaying source-unavailable warnings..."] },
 ];
 
-export interface Citation { source: string; excerpt: string; highlight: string; formula: string }
+export interface Citation { source: string; excerpt: string; highlight: string; formula: string; classification?: string; period?: string }
 
-export interface Comp { name: string; ticker: string; ev: number; rev: number; margin: number; growth: number; filing: string; mcap: number; debt: number; cash: number; fcf: number }
+export const COMPS_VALUATION_DATE = "November 30, 2026";
+export const COMPS_NTM_PERIOD = "December 1, 2026 – November 30, 2027";
+export const COMPS_LTM_PERIOD = "LTM ended November 30, 2026; growth compared with prior LTM";
+export const COMPS_DATA_BASIS = "Synthetic illustrative inputs only — no market-data, consensus, or SEC source is connected";
+
+export interface Comp { name: string; ticker: string; ev: number; rev: number; margin: number; growth: number; filing: string; mcap: number; debt: number; cash: number; fcfMargin: number }
 export const COMPS: Comp[] = [
-  { name: "ServiceNow", ticker: "NOW", ev: 198.4, rev: 13.9, margin: 31.5, growth: 20.4, filing: "Illustrative period — source filing not attached", mcap: 202.1, debt: 2.3, cash: 6.0, fcf: 32.0 },
-  { name: "Snowflake", ticker: "SNOW", ev: 72.6, rev: 5.2, margin: 12.8, growth: 25.1, filing: "Illustrative period — source filing not attached", mcap: 74.1, debt: 2.6, cash: 4.1, fcf: 24.6 },
-  { name: "Datadog", ticker: "DDOG", ev: 49.8, rev: 3.9, margin: 26.4, growth: 24.2, filing: "Illustrative period — source filing not attached", mcap: 52.4, debt: 1.0, cash: 3.6, fcf: 28.3 },
-  { name: "CrowdStrike", ticker: "CRWD", ev: 84.2, rev: 5.6, margin: 29.1, growth: 22.7, filing: "Illustrative period — source filing not attached", mcap: 86.9, debt: 0.8, cash: 3.5, fcf: 31.2 },
-  { name: "Cloudflare", ticker: "NET", ev: 63.5, rev: 2.6, margin: 21.3, growth: 27.0, filing: "Illustrative period — source filing not attached", mcap: 63.9, debt: 1.9, cash: 2.3, fcf: 16.8 },
-  { name: "HubSpot", ticker: "HUBS", ev: 33.1, rev: 3.4, margin: 22.6, growth: 18.3, filing: "Illustrative period — source filing not attached", mcap: 34.8, debt: 0.5, cash: 2.2, fcf: 20.1 },
+  { name: "ServiceNow", ticker: "NOW", ev: 198.4, rev: 13.9, margin: 31.5, growth: 20.4, filing: "Illustrative period — source filing not attached", mcap: 202.1, debt: 2.3, cash: 6.0, fcfMargin: 32.0 },
+  { name: "Snowflake", ticker: "SNOW", ev: 72.6, rev: 5.2, margin: 12.8, growth: 25.1, filing: "Illustrative period — source filing not attached", mcap: 74.1, debt: 2.6, cash: 4.1, fcfMargin: 24.6 },
+  { name: "Datadog", ticker: "DDOG", ev: 49.8, rev: 3.9, margin: 26.4, growth: 24.2, filing: "Illustrative period — source filing not attached", mcap: 52.4, debt: 1.0, cash: 3.6, fcfMargin: 28.3 },
+  { name: "CrowdStrike", ticker: "CRWD", ev: 84.2, rev: 5.6, margin: 29.1, growth: 22.7, filing: "Illustrative period — source filing not attached", mcap: 86.9, debt: 0.8, cash: 3.5, fcfMargin: 31.2 },
+  { name: "Cloudflare", ticker: "NET", ev: 63.5, rev: 2.6, margin: 21.3, growth: 27.0, filing: "Illustrative period — source filing not attached", mcap: 63.9, debt: 1.9, cash: 2.3, fcfMargin: 16.8 },
+  { name: "HubSpot", ticker: "HUBS", ev: 33.1, rev: 3.4, margin: 22.6, growth: 18.3, filing: "Illustrative period — source filing not attached", mcap: 34.8, debt: 0.5, cash: 2.2, fcfMargin: 20.1 },
 ];
 
 export const COMP_COLS = ["ev", "rev", "mult", "margin", "growth", "r40"] as const;
 export type CompCol = (typeof COMP_COLS)[number];
-export const COMP_LABELS: Record<CompCol, string> = { ev: "EV ($B)", rev: "NTM Rev ($B)", mult: "EV / NTM Rev", margin: "NTM EBITDA Margin", growth: "YoY Rev Growth", r40: "Rule of 40" };
+export const COMP_LABELS: Record<CompCol, string> = { ev: "EV ($B)", rev: "NTM Rev ($B)", mult: "EV / NTM Rev", margin: "NTM EBITDA Margin", growth: "LTM Rev Growth", r40: "Rule of 40 (%)" };
 
 export function compValue(c: Comp, col: CompCol): number {
   switch (col) {
@@ -36,13 +41,13 @@ export function compValue(c: Comp, col: CompCol): number {
     case "mult": return c.ev / c.rev;
     case "margin": return c.margin;
     case "growth": return c.growth;
-    case "r40": return c.growth + c.fcf;
+    case "r40": return c.growth + c.fcfMargin;
   }
 }
 export function fmt(col: CompCol, v: number): string {
   if (col === "ev" || col === "rev") return `$${v.toFixed(1)}`;
   if (col === "mult") return `${v.toFixed(1)}x`;
-  if (col === "r40") return v.toFixed(1);
+  if (col === "r40") return `${v.toFixed(1)}%`;
   return `${v.toFixed(1)}%`;
 }
 export function mean(xs: number[]) { return xs.reduce((a, b) => a + b, 0) / xs.length; }
@@ -55,19 +60,22 @@ export function compCitation(c: Comp, col: CompCol): Citation {
   const source = "Illustrative demo dataset — no source filing or market-data extract attached";
   const v = fmt(col, compValue(c, col));
   const common = "Synthetic demonstration value only; not a verbatim filing excerpt or verified market-data point. Do not use for valuation, investment, diligence, or client decisions.";
+  const spot = `Valuation snapshot: ${COMPS_VALUATION_DATE}. Synthetic point-in-time inputs; not observed market prices.`;
+  const forward = `Forward estimate period: ${COMPS_NTM_PERIOD}. Synthetic consensus-style estimate only; no consensus provider or estimate vintage is connected.`;
+  const ltm = `Operating period: ${COMPS_LTM_PERIOD}. Synthetic operating inputs only; no reported-period statements are attached.`;
   switch (col) {
     case "ev":
-      return { source, highlight: v, excerpt: common, formula: `Illustrative EV = Market Capitalization ($${c.mcap.toFixed(1)}B) + Debt ($${c.debt.toFixed(1)}B) − Cash & Short-Term Investments ($${c.cash.toFixed(1)}B) = $${c.ev.toFixed(1)}B` };
+      return { source, highlight: v, classification: "Synthetic spot valuation inputs", period: spot, excerpt: common + " Enterprise value is a derived point-in-time figure; market capitalization, debt, and cash are all synthetic.", formula: `EV bridge (${COMPS_VALUATION_DATE}): Market Capitalization ($${c.mcap.toFixed(1)}B) + Total Debt ($${c.debt.toFixed(1)}B) − Cash & Short-Term Investments ($${c.cash.toFixed(1)}B) = EV ($${c.ev.toFixed(1)}B)` };
     case "rev":
-      return { source, highlight: v, excerpt: common + " NTM revenue is a synthetic input; no consensus provider feed is connected.", formula: `Illustrative NTM revenue input = $${c.rev.toFixed(1)}B (unverified)` };
+      return { source, highlight: v, classification: "Synthetic forward estimate · consensus-style, not actual consensus", period: forward, excerpt: common, formula: `Illustrative NTM revenue estimate for ${COMPS_NTM_PERIOD} = $${c.rev.toFixed(1)}B (unverified)` };
     case "mult":
-      return { source, highlight: v, excerpt: common, formula: `Illustrative EV ($${c.ev.toFixed(1)}B) ÷ illustrative NTM revenue ($${c.rev.toFixed(1)}B) = ${v}` };
+      return { source, highlight: v, classification: "Derived valuation multiple · spot EV / forward revenue", period: `EV snapshot: ${COMPS_VALUATION_DATE}; NTM revenue window: ${COMPS_NTM_PERIOD}`, excerpt: common + " The numerator is a synthetic spot EV; the denominator is a synthetic forward revenue estimate. Period and valuation-date alignment is illustrative, not sourced.", formula: `EV / NTM Revenue = EV ($${c.ev.toFixed(1)}B) as of ${COMPS_VALUATION_DATE} ÷ NTM revenue ($${c.rev.toFixed(1)}B) for ${COMPS_NTM_PERIOD} = ${v}` };
     case "margin":
-      return { source, highlight: v, excerpt: common + " No EBITDA bridge or consensus estimate is attached.", formula: `Illustrative NTM EBITDA margin input = ${v} (unverified)` };
+      return { source, highlight: v, classification: "Synthetic forward estimate · consensus-style, not actual consensus", period: forward, excerpt: common + " No EBITDA bridge, consensus estimate, or estimate vintage is attached.", formula: `Illustrative NTM EBITDA margin estimate for ${COMPS_NTM_PERIOD} = ${v} (unverified)` };
     case "growth":
-      return { source, highlight: v, excerpt: common + " No reported-period revenue figures are attached to substantiate this growth rate.", formula: `Illustrative YoY revenue growth input = ${v} (unverified)` };
+      return { source, highlight: v, classification: "Synthetic historical operating metric", period: ltm, excerpt: common + " No reported-period revenue figures are attached to substantiate this growth rate.", formula: `Illustrative LTM revenue growth for ${COMPS_LTM_PERIOD} = ${v} (unverified)` };
     case "r40":
-      return { source, highlight: v, excerpt: common + " Rule of 40 uses illustrative revenue growth plus illustrative free-cash-flow margin.", formula: `Illustrative Rule of 40 = growth (${c.growth.toFixed(1)}%) + FCF margin (${c.fcf.toFixed(1)}%) = ${v}` };
+      return { source, highlight: v, classification: "Derived operating metric · LTM growth + LTM FCF margin", period: ltm, excerpt: common + " Rule of 40 is defined here as LTM revenue growth plus LTM free-cash-flow margin. This is not an NTM metric.", formula: `Illustrative Rule of 40 = LTM revenue growth (${c.growth.toFixed(1)}%) + LTM FCF margin (${c.fcfMargin.toFixed(1)}%) = ${v}` };
   }
 }
 

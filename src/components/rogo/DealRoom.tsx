@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Check, ChevronRight, Lock, ShieldCheck, X, Plus, FileSpreadsheet, Database, FileText, Loader2, Sparkles } from "lucide-react";
 import {
-  SEATS, PLAYBOOKS, COMPS, COMP_COLS, COMP_LABELS, compValue, fmt, mean, median, compCitation,
+  SEATS, PLAYBOOKS, COMPS, COMP_COLS, COMP_LABELS, COMPS_VALUATION_DATE, COMPS_NTM_PERIOD, COMPS_LTM_PERIOD, COMPS_DATA_BASIS, compValue, fmt, mean, median, compCitation,
   VDR, VDR_COLS, VDR_LABELS, vdrCitation, CAPEX, type Seat, type PlaybookId, type Citation, type CompCol,
 } from "./data";
 
@@ -31,7 +31,7 @@ function PmNote({ show, children }: { show: boolean; children: React.ReactNode }
 function downloadDemoCsv(active: PlaybookId | null) {
   if (!active) return;
   const rows: (string | number)[][] = active === "comps"
-    ? [["Company","Ticker","EV ($B)","NTM Revenue ($B)","EV / NTM Revenue","NTM EBITDA Margin (%)","YoY Revenue Growth (%)","Rule of 40"], ...COMPS.map((c) => [c.name,c.ticker,c.ev,c.rev,compValue(c,"mult"),c.margin,c.growth,compValue(c,"r40")])]
+    ? [["Company","Ticker","EV ($B)","NTM Revenue ($B)","EV / NTM Revenue","NTM EBITDA Margin (%)","LTM Revenue Growth (%)","LTM FCF Margin (%)","Rule of 40 (%)","Valuation Date","NTM Period","LTM Period","Data Classification"], ...COMPS.map((c) => [c.name,c.ticker,c.ev,c.rev,compValue(c,"mult"),c.margin,c.growth,c.fcfMargin,compValue(c,"r40"),COMPS_VALUATION_DATE,COMPS_NTM_PERIOD,COMPS_LTM_PERIOD,"Synthetic illustrative input — not sourced"])]
     : active === "vdr"
       ? [["Document","Change of Control","Portability","Debt Basket","Risk"], ...VDR.map((r) => [r.doc,r.coc,r.port,r.basket,r.risk])]
       : [["Company","FY24 CapEx ($B)","FY25 CapEx ($B)","YoY Change (%)"], ...CAPEX.map((r) => [r.co,r.fy24,r.fy25,((r.fy25/r.fy24-1)*100).toFixed(1)])];
@@ -272,6 +272,13 @@ export function DealRoom() {
               <div className="overflow-x-auto rounded-lg border border-border bg-card">
                 {!active && !running && <div className="p-12 text-center text-sm text-muted-foreground">Select a playbook above to preview an illustrative output with explicit provenance warnings.</div>}
                 {active === "comps" && (
+                  <div className="min-w-[760px]">
+                    <div className="grid gap-2 border-b border-border bg-muted/30 p-3 text-xs sm:grid-cols-3">
+                      <div><div className="font-semibold text-foreground">Valuation snapshot</div><div className="mt-0.5 text-muted-foreground">{COMPS_VALUATION_DATE} · synthetic spot inputs</div></div>
+                      <div><div className="font-semibold text-foreground">Forward estimate window</div><div className="mt-0.5 text-muted-foreground">{COMPS_NTM_PERIOD} · illustrative NTM</div></div>
+                      <div><div className="font-semibold text-foreground">Operating metric period</div><div className="mt-0.5 text-muted-foreground">{COMPS_LTM_PERIOD}</div></div>
+                    </div>
+                    <div className="border-b border-warning/40 bg-warning/10 px-3 py-2 text-[11px] leading-relaxed text-foreground"><strong>Source classification:</strong> {COMPS_DATA_BASIS}. EV is a synthetic spot valuation; NTM revenue and EBITDA margin are forward estimate-style inputs; revenue growth and FCF margin are LTM operating inputs. Mean and median are calculated across the six synthetic companies.</div>
                   <table className="w-full min-w-[760px] text-sm">
                     <thead><tr className="border-b border-border bg-muted/50 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                       <th className="px-3 py-2.5 font-semibold">Company</th>
@@ -292,6 +299,7 @@ export function DealRoom() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 )}
                 {active === "vdr" && (
                   <table className="w-full text-sm">
@@ -336,6 +344,8 @@ export function DealRoom() {
                 ) : (
                   <div className="mt-3 space-y-4 animate-in fade-in duration-200">
                     <div className="font-mono text-xs leading-relaxed text-primary">{citation.source}</div>
+                    {citation.classification && <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs"><div className="font-semibold text-foreground">Input classification</div><div className="mt-0.5 text-muted-foreground">{citation.classification}</div></div>}
+                    {citation.period && <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs"><div className="font-semibold text-foreground">Period / valuation date</div><div className="mt-0.5 text-muted-foreground">{citation.period}</div></div>}
                     <blockquote className="border-l-2 border-success bg-muted/50 px-3 py-2 text-xs leading-relaxed">
                       {highlight(citation.excerpt, citation.highlight)}
                     </blockquote>
@@ -355,7 +365,7 @@ export function DealRoom() {
             </div>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-5 py-3">
-              <span className="text-xs text-muted-foreground">Static CSV preview only; no live workbook, formula sync, or sharing integration is connected.</span>
+              <span className="text-xs text-muted-foreground">Static CSV preview only; no live workbook, formula sync, or sharing integration is connected. Comps export includes synthetic input labels and illustrative periods.</span>
               <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => { downloadDemoCsv(active); toast.success("Illustrative CSV downloaded. Values are unverified demo data."); }} disabled={!active}>Download CSV</Button><Button onClick={() => go(2)} className="h-auto whitespace-normal rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Continue to team simulation →</Button></div>
             </div>
           </section>
@@ -412,7 +422,7 @@ export function DealRoom() {
                   <div className="border-b border-border bg-muted px-3 py-1 text-muted-foreground">Illustrative demo values · no source link</div>
                   <table className="w-full">
                     <tbody>
-                      {[["", "A", "B", "C"], ["1", "Ticker", "EV ($B)", "EV/NTM Rev"], ...COMPS.slice(0, 4).map((c, i) => [String(i + 2), c.ticker, c.ev.toFixed(1), (c.ev / c.rev).toFixed(1) + "x"])].map((row, i) => (
+                      {[[ "", "A", "B", "C" ], [ "1", "Ticker", "EV ($B)", "EV/NTM Rev" ], ...COMPS.slice(0, 4).map((c, i) => [String(i + 2), c.ticker, c.ev.toFixed(1), (c.ev / c.rev).toFixed(1) + "x"])].map((row, i) => (
                         <tr key={i} className={i === 0 ? "bg-muted text-muted-foreground" : ""}>
                           {row.map((v, j) => <td key={j} className={`border border-border px-2 py-1 ${j === 0 ? "w-8 bg-muted text-center text-muted-foreground" : ""} ${i === 5 && j === 2 ? "bg-primary/10 ring-1 ring-primary" : ""}`}>{v}{i > 1 && j > 1 && <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-success" />}</td>)}
                         </tr>

@@ -19,6 +19,10 @@ A client-side React prototype exploring role-based deal workflows, financial-dat
 
 - Role-based starting points for investment banking, private equity, and hedge fund workflows.
 - Illustrative trading-comps, mock covenant-review, and CapEx comparison screens.
+- Trading-comps methodology labels a synthetic valuation snapshot, a distinct NTM forward-estimate window, and an LTM operating-metric period.
+- EV reconciles to synthetic market capitalization plus debt less cash; EV / NTM revenue and Rule of 40 are derived from displayed inputs.
+- Rule of 40 is explicitly defined as LTM revenue growth plus LTM free-cash-flow margin; NTM EBITDA margin is kept separate.
+- CSV comps exports include period labels and synthetic-data classification.
 - Transparent formula examples and explicit source-unavailable notices.
 - Local project-credit meter and grace-buffer interaction.
 - Simulated team invitations, review events, and expansion signals.
