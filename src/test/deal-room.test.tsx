@@ -10,7 +10,7 @@ function launch() {
 }
 
 function pool() {
-  return screen.getByRole("button", { name: /Deal Pool:/ });
+  return screen.getByRole("button", { name: /Project Pool:/ });
 }
 
 function share() {
@@ -59,7 +59,7 @@ describe("Deal room prototype rules", () => {
 
   it("deducts 15 credits when switching to the VDR audit", () => {
     launch();
-    fireEvent.click(screen.getByRole("button", { name: /Playbook B/ }));
+    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
     act(() => vi.advanceTimersByTime(650));
     expect(pool()).toHaveTextContent("27 / 50");
   });

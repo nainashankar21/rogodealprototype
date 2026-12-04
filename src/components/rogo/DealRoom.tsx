@@ -126,7 +126,7 @@ export function DealRoom() {
           </nav>
           <div className="ml-auto flex flex-wrap items-center gap-3">
             <button onClick={() => setDrawer(true)} className={`whitespace-nowrap rounded-full border px-3 py-1.5 font-mono text-xs transition-colors hover:bg-muted ${credits < 10 ? "border-warning text-warning" : "border-border"}`}>
-              Deal Pool: <span className="font-semibold">{credits}</span> / {POOL} Credits Remaining
+              Project Pool: <span className="font-semibold">{credits}</span> / {POOL} Credits Remaining
             </button>
             <div className="flex items-center gap-2 whitespace-nowrap text-xs">
               <span className={pm ? "text-muted-foreground" : "font-medium"}>Analyst Experience</span>
@@ -199,7 +199,7 @@ export function DealRoom() {
               {PLAYBOOKS.slice(0, 2).map((p, i) => (
                 <button key={p.id} onClick={() => run(p.id)} disabled={!!running} className={`flex items-start justify-between gap-4 rounded-lg border bg-card p-4 text-left transition-all hover:shadow-md disabled:opacity-70 ${active === p.id ? "border-primary ring-1 ring-primary" : "border-border"}`}>
                   <div>
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Playbook {i === 0 ? "A" : "B"}{seatInfo.playbook === p.id && " · Recommended"}</div>
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">AGENT PLAYBOOK {i === 0 ? "A" : "B"}{seatInfo.playbook === p.id && " · Recommended"}</div>
                     <div className="mt-1 text-sm font-medium">{p.label}</div>
                   </div>
                   <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 font-mono text-xs">{p.credits} cr</span>
@@ -395,7 +395,7 @@ export function DealRoom() {
       <footer className="mx-auto mt-8 max-w-[1400px] border-t border-border px-6 py-5 text-[11px] text-muted-foreground">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span>Interactive Product Prototype • Built for Rogo by Naina Shankar</span>
-          <span className="text-[10px]">Day-1 Activation • Cited Workflows • Deal-Team Credit Monetization</span>
+          <span className="text-[10px]">Day-1 Project Activation • Cited Agent Workflows • Watchtower Credit Expansion</span>
         </div>
       </footer>
 
@@ -441,10 +441,10 @@ function Drawer({ credits, usage, overdraft, setOverdraft, topUp, seats, clicks,
       <div className="absolute inset-0 bg-foreground/30 animate-in fade-in" onClick={onClose} />
       <div className="relative h-full min-w-0 w-full max-w-lg overflow-y-auto border-l border-border bg-card p-6 shadow-2xl animate-in slide-in-from-right duration-300">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Deal-Team Credit Meter</h2>
+          <h2 className="text-lg font-semibold">Watchtower — Project Credit Meter</h2>
           <button onClick={onClose} aria-label="Close"><X className="h-5 w-5" /></button>
         </div>
-        <div className="mt-1 font-mono text-sm text-muted-foreground">{credits} / {POOL} credits remaining</div>
+        <div className="mt-1 font-mono text-sm text-muted-foreground">Credit usage & expansion telemetry by project</div>
         <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-muted">
           {parts.map((p) => <div key={p.l} className={`${p.c} transition-all`} style={{ width: `${(p.v / total) * 100}%` }} />)}
         </div>

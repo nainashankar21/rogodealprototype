@@ -4,3 +4,6 @@
 - [x] Align VDR toggle state and label.
 - [x] Add cross-group sharing and trigger enterprise qualification.
 - [x] Add understated attribution footer and verify the flow.
+
+# Platform terminology
+- [x] Update project pool, agent playbook labels, Watchtower drawer copy, and footer tag without changing behavior.
