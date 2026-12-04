@@ -7,6 +7,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 function launch() {
   fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 8 cr/ }));
   act(() => vi.advanceTimersByTime(650));
 }
 
@@ -115,10 +116,12 @@ describe("Deal room prototype rules", () => {
     expect(screen.getByText("8 cr used")).toBeInTheDocument();
   });
 
-  it("deducts 15 credits when switching to the VDR audit", () => {
+  it("does not deduct credits when selecting Playbook B; charges only when explicitly run", () => {
     launch();
     fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
-    act(() => vi.advanceTimersByTime(650));
+    expect(pool()).toHaveTextContent("42 / 50");
+    fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 15 cr/ }));
+    finishRun();
     expect(pool()).toHaveTextContent("27 / 50");
   });
 
@@ -147,16 +150,19 @@ describe("Deal room prototype rules", () => {
     expect(pool()).toHaveTextContent("108 / 150");
   });
 
-  it("does not double-deduct for active cards, including the VDR card", () => {
+  it("switches between cached playbook outputs without charging and charges on explicit rerun", () => {
     launch();
-    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK A/ }));
-    finishRun();
+    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
     expect(pool()).toHaveTextContent("42 / 50");
-    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
-    finishRun();
-    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 15 cr/ }));
     finishRun();
     expect(pool()).toHaveTextContent("27 / 50");
+    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK A/ }));
+    expect(pool()).toHaveTextContent("27 / 50");
+    expect(screen.getByRole("table")).toHaveTextContent("ServiceNow");
+    fireEvent.click(screen.getByRole("button", { name: /Re-run with latest data · 8 cr/ }));
+    finishRun();
+    expect(pool()).toHaveTextContent("19 / 50");
   });
 
   it("charges 8 credits only for an explicit comps re-run", () => {
@@ -165,12 +171,13 @@ describe("Deal room prototype rules", () => {
     expect(pool()).toHaveTextContent("34 / 50");
   });
 
-  it("keeps the VDR active without charging when returning to Step 2", () => {
+  it("keeps the VDR output available without charging when returning to Step 2", () => {
     launch();
     fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK B/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 15 cr/ }));
     finishRun();
     fireEvent.click(screen.getByRole("button", { name: /Connect Sources/ }));
-    launch();
+    fireEvent.click(screen.getByRole("button", { name: /Run Demo Playbook/ }));
     expect(pool()).toHaveTextContent("27 / 50");
     expect(screen.getByRole("table")).toHaveTextContent("2024 First Lien Term Loan");
   });
@@ -314,9 +321,12 @@ describe("Deal room prototype rules", () => {
     expect(triggerValue("Source Inspector Interactions")).toHaveTextContent("0 actions");
     expect(screen.queryByText("Demo Signals Met:")).not.toBeInTheDocument();
   });
-  it("loads the PE-specific VDR workflow instead of defaulting to comps", () => {
+  it("loads the PE-specific VDR workflow only after an explicit run", () => {
     fireEvent.click(screen.getByRole("button", { name: /Private Equity Associate/ }));
-    launch();
+    fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
+    expect(pool()).toHaveTextContent("50 / 50");
+    fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 15 cr/ }));
+    finishRun();
     expect(pool()).toHaveTextContent("35 / 50");
     expect(screen.getByRole("table")).toHaveTextContent("2024 First Lien Term Loan");
     fireEvent.click(screen.getAllByLabelText("Inspect source value")[0]);
