@@ -196,7 +196,7 @@ export function DealRoom() {
               <span className="text-muted-foreground"> — {seatInfo.banner} · Recommended playbook: </span>
               <span className="font-medium">{PLAYBOOKS.find((p) => p.id === seatInfo.playbook)?.label}</span>
             </div>
-            <PmNote show={pm}>Role-based seat selection replaces a blank chat box. Preloading a seat-specific playbook targets time-to-first-cited-output under 60 seconds — the activation metric most correlated with week-4 retention.</PmNote>
+            <PmNote show={pm}>Role-based starting points may reduce time to first useful workflow. This is a product hypothesis; no retention cohort data is connected to this prototype.</PmNote>
 
             <div className="mt-8 rounded-lg border border-border bg-card">
               <div className="border-b border-border px-5 py-3 text-sm font-semibold">Data & tool connections</div>
@@ -314,7 +314,7 @@ export function DealRoom() {
                 {active === "capex" && (
                   <table className="w-full text-sm">
                     <thead><tr className="border-b border-border bg-muted/50 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
-                      <th className="px-3 py-2.5">Company</th><th className="px-3 py-2.5 text-right">FY24 AI CapEx ($B)</th><th className="px-3 py-2.5 text-right">FY25 AI CapEx ($B)</th><th className="px-3 py-2.5 text-right">YoY Δ</th>
+                      <th className="px-3 py-2.5">Company</th><th className="px-3 py-2.5 text-right">FY24 CapEx Input ($B)</th><th className="px-3 py-2.5 text-right">FY25 CapEx Input ($B)</th><th className="px-3 py-2.5 text-right">YoY Δ</th>
                     </tr></thead>
                     <tbody>{CAPEX.map((x, r) => (
                       <tr key={x.co} className="border-b border-border last:border-0">
@@ -437,7 +437,7 @@ export function DealRoom() {
       <footer className="mx-auto mt-8 max-w-[1400px] border-t border-border px-6 py-5 text-[11px] text-muted-foreground">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span>Interactive Product Prototype • Built for Rogo by Naina Shankar</span>
-          <span className="text-[10px]">Day-1 Project Activation • Cited Agent Workflows • Watchtower Credit Expansion</span>
+          <span className="text-[10px]">Illustrative workflows • Local credit simulation • Growth hypotheses</span>
         </div>
       </footer>
 
@@ -467,9 +467,9 @@ function Drawer({ remainingCredits, totalPoolCredits, graceCreditsUsed, poolDepl
   remainingCredits: number; totalPoolCredits: number; graceCreditsUsed: number; poolDepleted: boolean; usage: Record<PlaybookId, number>; overdraft: boolean; setOverdraft: (v: boolean) => void; topUp: () => void; seats: number; clicks: number; shares: number; completedWorkflows: number; stakeholderApproved: boolean; onClose: () => void;
 }) {
   const parts = [
-    { l: "High-Compute Multi-Doc VDR Audits", v: usage.vdr, c: "bg-primary", r: "15 cr" },
-    { l: "Trading Comps Strips", v: usage.comps, c: "bg-success", r: "8 cr" },
-    { l: "10-K/10-Q Lookups", v: usage.capex, c: "bg-warning", r: "1–2 cr" },
+    { l: "Illustrative multi-document review simulation", v: usage.vdr, c: "bg-primary", r: "15 cr" },
+    { l: "Illustrative trading-comps simulation", v: usage.comps, c: "bg-success", r: "8 cr" },
+    { l: "Illustrative filing-research simulation", v: usage.capex, c: "bg-warning", r: "1–2 cr" },
   ];
   const total = totalPoolCredits + graceCreditsUsed;
   const checks = [
