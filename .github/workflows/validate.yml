@@ -19,6 +19,8 @@ jobs:
         uses: oven-sh/setup-bun@v2
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
+      - name: Run lint
+        run: bun run lint
       - name: Run regression tests
         run: bun run test
       - name: Build production bundle
