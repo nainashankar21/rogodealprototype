@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Rogo prototype
+- All app state lives client-side in src/components/rogo/DealRoom.tsx; demo data in data.ts. Why: self-contained prototype with no backend.

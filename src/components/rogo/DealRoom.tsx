@@ -1,0 +1,453 @@
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { Check, ChevronRight, Lock, ShieldCheck, X, Plus, FileSpreadsheet, Database, FileText, Loader2, Sparkles } from "lucide-react";
+import {
+  SEATS, PLAYBOOKS, COMPS, COMP_COLS, COMP_LABELS, compValue, fmt, mean, median, compCitation,
+  VDR, VDR_COLS, VDR_LABELS, vdrCitation, CAPEX, type Seat, type PlaybookId, type Citation, type CompCol,
+} from "./data";
+
+const POOL = 50;
+const STEPS = ["Connect Sources", "Run Cited Playbook", "Deal Team Share"];
+
+function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
+      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? "bg-primary" : "bg-border"}`}>
+      <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-card shadow-sm transition-all ${on ? "left-4.5" : "left-0.5"}`} />
+    </button>
+  );
+}
+
+function PmNote({ show, children }: { show: boolean; children: React.ReactNode }) {
+  if (!show) return null;
+  return (
+    <div className="mt-3 rounded-md border border-dashed border-warning/60 bg-warning/5 px-3 py-2 text-xs leading-relaxed text-warning">
+      <span className="font-semibold uppercase tracking-wider">Growth hypothesis · </span>{children}
+    </div>
+  );
+}
+
+export function DealRoom() {
+  const [step, setStep] = useState(0);
+  const [pm, setPm] = useState(false);
+  const [credits, setCredits] = useState(42);
+  const [drawer, setDrawer] = useState(false);
+  const [seat, setSeat] = useState<Seat>("ib");
+  const [vdrSso, setVdrSso] = useState(false);
+  const [conn, setConn] = useState({ vdr: true, sec: true, xl: true });
+  const [active, setActive] = useState<PlaybookId | null>(null);
+  const [running, setRunning] = useState<{ id: PlaybookId; i: number } | null>(null);
+  const [usage, setUsage] = useState<Record<PlaybookId, number>>({ comps: 0, vdr: 0, capex: 0 });
+  const [cell, setCell] = useState<string | null>(null);
+  const [locked, setLocked] = useState<Set<string>>(new Set());
+  const [auditClicks, setAuditClicks] = useState(16);
+  const [overdraft, setOverdraft] = useState(true);
+  const [team, setTeam] = useState<{ name: string; role: string; on: boolean }[]>([
+    { name: "Marcus Vance", role: "VP — TMT Coverage", on: true },
+  ]);
+  const [vpOpened, setVpOpened] = useState(false);
+  const [shares, setShares] = useState(1);
+
+  const seatInfo = SEATS.find((s) => s.id === seat) ?? SEATS[0]!;
+  const activeSeats = 1 + team.filter((t) => t.on).length + (vpOpened ? 0 : 0);
+
+  function run(id: PlaybookId) {
+    const pb = PLAYBOOKS.find((p) => p.id === id)!;
+    if (running) return;
+    if (credits - pb.credits < (overdraft ? -25 : 0)) {
+      toast.error("Deal pool exhausted — enable Auto-Buffer or top up.");
+      return;
+    }
+    setCell(null);
+    setRunning({ id, i: 0 });
+    [1, 2, 3].forEach((i) => setTimeout(() => setRunning({ id, i }), i * 200));
+    setTimeout(() => {
+      setRunning(null);
+      setActive(id);
+      setCredits((c) => c - pb.credits);
+      setUsage((u) => ({ ...u, [id]: u[id] + pb.credits }));
+      toast.success(`${pb.credits} credits deducted from deal pool`);
+    }, 650);
+  }
+
+  function pickCell(key: string) {
+    setCell(key);
+    setAuditClicks((n) => n + 1);
+  }
+
+  const citation: Citation | null = useMemo(() => {
+    if (!cell) return null;
+    const [kind, a, b] = cell.split(":");
+    if (kind === "c") { const c = COMPS[Number(a)]; return c ? compCitation(c, b as CompCol) : null; }
+    if (kind === "v") { const r = VDR[Number(a)]; return r ? vdrCitation(r, b as (typeof VDR_COLS)[number]) : null; }
+    if (kind === "x") { const r = CAPEX[Number(a)]; return r ? { source: `${r.co.split(" (")[0]} — ${r.note}`, highlight: `$${r.fy25.toFixed(2)}B`, excerpt: `Purchases of property and equipment attributable to AI infrastructure were $${r.fy25.toFixed(2)} billion in fiscal 2025 compared to $${r.fy24.toFixed(2)} billion in fiscal 2024.`, formula: `Δ YoY = $${r.fy25.toFixed(2)}B ÷ $${r.fy24.toFixed(2)}B − 1 = ${((r.fy25 / r.fy24 - 1) * 100).toFixed(1)}%` } : null; }
+    return null;
+  }, [cell]);
+
+  const go = (s: number) => setStep(s);
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      {/* NAV */}
+      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-[1400px] items-center gap-6 px-6 py-3">
+          <div className="flex items-center gap-3">
+            <span className="text-lg font-bold tracking-[0.3em] text-primary">ROGO</span>
+            <span className="hidden whitespace-nowrap rounded-full border border-border bg-muted px-2.5 py-0.5 text-[11px] text-muted-foreground 2xl:inline">Deal Room Accelerator • Growth Prototype</span>
+          </div>
+          <nav className="mx-auto flex items-center gap-1" aria-label="Progress">
+            {STEPS.map((s, i) => (
+              <div key={s} className="flex items-center">
+                <button onClick={() => go(i)} className={`flex items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${step === i ? "bg-primary text-primary-foreground" : i < step ? "text-success hover:bg-muted" : "text-muted-foreground hover:bg-muted"}`}>
+                  <span className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10px] ${step === i ? "bg-primary-foreground/15" : "border border-current"}`}>{i < step ? <Check className="h-3 w-3" /> : i + 1}</span>
+                  {s}
+                </button>
+                {i < 2 && <ChevronRight className="h-3.5 w-3.5 text-border" />}
+              </div>
+            ))}
+          </nav>
+          <div className="flex items-center gap-4">
+            <button onClick={() => setDrawer(true)} className={`whitespace-nowrap rounded-full border px-3 py-1.5 font-mono text-xs transition-colors hover:bg-muted ${credits < 10 ? "border-warning text-warning" : "border-border"}`}>
+              Deal Pool: <span className="font-semibold">{credits}</span> / {POOL} Credits Remaining
+            </button>
+            <div className="flex items-center gap-2 whitespace-nowrap text-xs">
+              <span className={pm ? "text-muted-foreground" : "font-medium"}>Analyst Experience</span>
+              <Toggle on={pm} onChange={setPm} label="PM Growth Lens" />
+              <span className={pm ? "font-medium text-warning" : "text-muted-foreground"}>PM Growth Lens</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-[1400px] px-6 py-8">
+        {step === 0 && (
+          <section className="animate-in fade-in duration-300">
+            <h1 className="text-2xl font-semibold tracking-tight">Configure your deal workspace</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Select your seat to preload institutional playbooks and bypass IT provisioning bottlenecks.</p>
+            <div className="mt-6 grid gap-4 md:grid-cols-3">
+              {SEATS.map((s) => (
+                <button key={s.id} onClick={() => setSeat(s.id)} className={`rounded-lg border bg-card p-5 text-left transition-all hover:shadow-md ${seat === s.id ? "border-primary ring-1 ring-primary" : "border-border"}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold">{s.title}</span>
+                    {seat === s.id && <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-3 w-3" /></span>}
+                  </div>
+                  <p className="mt-2 text-xs text-muted-foreground">Focus: {s.focus}</p>
+                  <p className="mt-4 border-t border-border pt-3 font-mono text-xs text-primary">Preloads “{s.project}”</p>
+                </button>
+              ))}
+            </div>
+            <div className="mt-4 rounded-md border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
+              <span className="font-semibold text-primary">{seatInfo.project}</span>
+              <span className="text-muted-foreground"> — {seatInfo.banner} · Recommended playbook: </span>
+              <span className="font-medium">{PLAYBOOKS.find((p) => p.id === seatInfo.playbook)?.label}</span>
+            </div>
+            <PmNote show={pm}>Role-based seat selection replaces a blank chat box. Preloading a seat-specific playbook targets time-to-first-cited-output under 60 seconds — the activation metric most correlated with week-4 retention.</PmNote>
+
+            <div className="mt-8 rounded-lg border border-border bg-card">
+              <div className="border-b border-border px-5 py-3 text-sm font-semibold">Data & tool connections</div>
+              {[
+                { k: "vdr" as const, icon: Database, name: "Virtual Data Room (Intralinks / Datasite)", status: vdrSso ? "Connect Firm SSO (Pending IT)" : "Instant Sandbox VDR Loaded (14 Credit & M&A Docs)", pending: vdrSso },
+                { k: "sec" as const, icon: FileText, name: "SEC EDGAR Filings (10-K / 10-Q Live Feed)", status: "Connected • FY25/Q3 2026 Filings Indexed", pending: false },
+                { k: "xl" as const, icon: FileSpreadsheet, name: "Rogo Excel Add-In (Dynamic Formula Sync)", status: "Ready • =ROGO.COMP() & =ROGO.CITE() Enabled", pending: false },
+              ].map((c) => (
+                <div key={c.k} className="flex items-center gap-4 border-b border-border px-5 py-4 last:border-0">
+                  <c.icon className="h-5 w-5 shrink-0 text-primary" />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-medium">{c.name}</div>
+                    <span className={`mt-1 inline-block rounded-full px-2 py-0.5 font-mono text-[11px] ${!conn[c.k] ? "bg-muted text-muted-foreground" : c.pending ? "bg-warning/10 text-warning" : "bg-success/10 text-success"}`}>{conn[c.k] ? c.status : "Disconnected"}</span>
+                  </div>
+                  {c.k === "vdr" && <button onClick={() => setVdrSso((v) => !v)} className="text-xs text-muted-foreground underline-offset-2 hover:underline">{vdrSso ? "Use sandbox instead" : "Simulate Firm SSO"}</button>}
+                  <Toggle on={conn[c.k]} onChange={(v) => setConn((p) => ({ ...p, [c.k]: v }))} label={c.name} />
+                </div>
+              ))}
+              <div className="flex items-center gap-2 bg-muted/50 px-5 py-3 text-xs italic text-muted-foreground">
+                <ShieldCheck className="h-4 w-4 text-success" />Zero-retention enterprise enclave • Model training disabled • Cell-level audit trail enforced.
+              </div>
+            </div>
+            <PmNote show={pm}>A sandbox VDR decouples first value from the 2–6 week IT/SSO provisioning cycle. Real-data connection becomes an expansion step, not an activation blocker.</PmNote>
+            <div className="mt-6 flex justify-end">
+              <button onClick={() => go(1)} className="rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Launch Deal Workspace →</button>
+            </div>
+          </section>
+        )}
+
+        {step === 1 && (
+          <section className="animate-in fade-in duration-300">
+            <div className="flex items-baseline justify-between">
+              <h1 className="text-2xl font-semibold tracking-tight">{seatInfo.project}</h1>
+              <span className="font-mono text-xs text-muted-foreground">Workspace · {seatInfo.title}</span>
+            </div>
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
+              {PLAYBOOKS.slice(0, 2).map((p, i) => (
+                <button key={p.id} onClick={() => run(p.id)} disabled={!!running} className={`flex items-start justify-between gap-4 rounded-lg border bg-card p-4 text-left transition-all hover:shadow-md disabled:opacity-70 ${active === p.id ? "border-primary ring-1 ring-primary" : "border-border"}`}>
+                  <div>
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Playbook {i === 0 ? "A" : "B"}{seatInfo.playbook === p.id && " · Recommended"}</div>
+                    <div className="mt-1 text-sm font-medium">{p.label}</div>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 font-mono text-xs">{p.credits} cr</span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-3 flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5">
+              <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+              <input readOnly value={PLAYBOOKS[2]!.label} className="flex-1 bg-transparent text-sm outline-hidden" aria-label="Custom prompt" />
+              <span className="font-mono text-xs text-muted-foreground">2 cr</span>
+              <button onClick={() => run("capex")} disabled={!!running} className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-70">Run</button>
+            </div>
+            <PmNote show={pm}>Visible per-playbook credit pricing anchors value to deliverables (a comps strip, an audit) rather than tokens — banker-legible units that justify pooled deal-team budgets.</PmNote>
+
+            {running && (
+              <div className="mt-4 rounded-lg border border-border bg-card p-4 font-mono text-xs">
+                {PLAYBOOKS.find((p) => p.id === running.id)!.trace.map((t, i) => (
+                  <div key={t} className={`flex items-center gap-2 py-0.5 ${i < running.i ? "text-success" : i === running.i ? "text-foreground" : "text-muted-foreground/50"}`}>
+                    {i < running.i ? <Check className="h-3 w-3" /> : i === running.i ? <Loader2 className="h-3 w-3 animate-spin" /> : <span className="w-3" />}{t}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-5 grid gap-5 lg:grid-cols-[65fr_35fr]">
+              <div className="overflow-x-auto rounded-lg border border-border bg-card">
+                {!active && !running && <div className="p-12 text-center text-sm text-muted-foreground">Select a playbook above to generate a citation-backed output.</div>}
+                {active === "comps" && (
+                  <table className="w-full text-sm">
+                    <thead><tr className="border-b border-border bg-muted/50 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
+                      <th className="px-3 py-2.5 font-semibold">Company (Ticker)</th>
+                      {COMP_COLS.map((c) => <th key={c} className="px-3 py-2.5 text-right font-semibold">{COMP_LABELS[c]}</th>)}
+                    </tr></thead>
+                    <tbody>
+                      {COMPS.map((c, r) => (
+                        <tr key={c.ticker} className="border-b border-border">
+                          <td className="px-3 py-2.5 font-medium">{c.name} <span className="font-mono text-xs text-muted-foreground">({c.ticker})</span></td>
+                          {COMP_COLS.map((col) => <DataCell key={col} k={`c:${r}:${col}`} sel={cell} locked={locked} onPick={pickCell} right>{fmt(col, compValue(c, col))}</DataCell>)}
+                        </tr>
+                      ))}
+                      {(["Mean", "Median"] as const).map((lbl) => (
+                        <tr key={lbl} className="border-b border-border bg-muted/40 font-semibold last:border-0">
+                          <td className="px-3 py-2.5">{lbl}</td>
+                          {COMP_COLS.map((col) => { const xs = COMPS.map((c) => compValue(c, col)); return <td key={col} className="px-3 py-2.5 text-right font-mono tabular-nums">{fmt(col, lbl === "Mean" ? mean(xs) : median(xs))}</td>; })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                {active === "vdr" && (
+                  <table className="w-full text-sm">
+                    <thead><tr className="border-b border-border bg-muted/50 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
+                      <th className="px-3 py-2.5 font-semibold">Document</th>
+                      {VDR_COLS.map((c) => <th key={c} className="px-3 py-2.5 font-semibold">{VDR_LABELS[c]}</th>)}
+                    </tr></thead>
+                    <tbody>
+                      {VDR.map((d, r) => (
+                        <tr key={d.doc} className="border-b border-border last:border-0">
+                          <td className="px-3 py-2.5 font-medium">{d.doc}</td>
+                          {VDR_COLS.map((col) => (
+                            <DataCell key={col} k={`v:${r}:${col}`} sel={cell} locked={locked} onPick={pickCell}>
+                              {col === "risk" ? <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${d.risk === "High" ? "bg-destructive/10 text-destructive" : d.risk === "Standard" ? "bg-warning/10 text-warning" : "bg-success/10 text-success"}`}>{d.risk}</span> : <span className="text-xs">{d[col]}</span>}
+                            </DataCell>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                {active === "capex" && (
+                  <table className="w-full text-sm">
+                    <thead><tr className="border-b border-border bg-muted/50 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
+                      <th className="px-3 py-2.5">Company</th><th className="px-3 py-2.5 text-right">FY24 AI CapEx ($B)</th><th className="px-3 py-2.5 text-right">FY25 AI CapEx ($B)</th><th className="px-3 py-2.5 text-right">YoY Δ</th>
+                    </tr></thead>
+                    <tbody>{CAPEX.map((x, r) => (
+                      <tr key={x.co} className="border-b border-border last:border-0">
+                        <td className="px-3 py-2.5 font-medium">{x.co}</td>
+                        <DataCell k={`x:${r}:a`} sel={cell} locked={locked} onPick={pickCell} right>${x.fy24.toFixed(2)}</DataCell>
+                        <DataCell k={`x:${r}:b`} sel={cell} locked={locked} onPick={pickCell} right>${x.fy25.toFixed(2)}</DataCell>
+                        <DataCell k={`x:${r}:c`} sel={cell} locked={locked} onPick={pickCell} right>+{((x.fy25 / x.fy24 - 1) * 100).toFixed(1)}%</DataCell>
+                      </tr>))}</tbody>
+                  </table>
+                )}
+              </div>
+
+              <aside className="rounded-lg border border-border bg-card p-5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Source Inspector</div>
+                {!citation ? (
+                  <p className="mt-6 text-sm text-muted-foreground">Click any cell to inspect its source filing, verbatim excerpt and formula audit trail.</p>
+                ) : (
+                  <div className="mt-3 space-y-4 animate-in fade-in duration-200">
+                    <div className="font-mono text-xs leading-relaxed text-primary">{citation.source}</div>
+                    <blockquote className="border-l-2 border-success bg-muted/50 px-3 py-2 text-xs leading-relaxed">
+                      {highlight(citation.excerpt, citation.highlight)}
+                    </blockquote>
+                    <div>
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Formula audit trail</div>
+                      <div className="mt-1 rounded bg-muted px-3 py-2 font-mono text-xs">{citation.formula}</div>
+                    </div>
+                    <button onClick={() => { setLocked((s) => new Set(s).add(cell!)); toast.success("Cell verified & locked for MD review"); }} disabled={locked.has(cell!)}
+                      className="flex w-full items-center justify-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:bg-success">
+                      {locked.has(cell!) ? <><Lock className="h-4 w-4" />Verified & Locked</> : <><Check className="h-4 w-4" />Verify & Lock Cell</>}
+                    </button>
+                    <div className="font-mono text-[11px] text-muted-foreground">{locked.size} cell{locked.size === 1 ? "" : "s"} signed off · {auditClicks} audit clicks this deal</div>
+                  </div>
+                )}
+                <PmNote show={pm}>Citation clicks are the leading trust signal: teams with &gt;15 audit clicks in week 1 convert to paid pools at materially higher rates. Every click is instrumented.</PmNote>
+              </aside>
+            </div>
+
+            <div className="mt-6 flex items-center justify-between rounded-lg border border-border bg-card px-5 py-3">
+              <span className="text-xs text-muted-foreground">Workbook embeds live <span className="font-mono">=ROGO.CITE()</span> links for every cell.</span>
+              <button onClick={() => go(2)} className="rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Export Dynamic Workbook (.xlsx) & Share with Deal Team →</button>
+            </div>
+          </section>
+        )}
+
+        {step === 2 && (
+          <section className="animate-in fade-in duration-300">
+            <h1 className="text-2xl font-semibold tracking-tight">Share live-updating workbook with your deal team</h1>
+            <div className="mt-6 grid gap-5 lg:grid-cols-2">
+              <div className="rounded-lg border border-border bg-card p-5">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold">Deal-Team Seat Multiplier</span>
+                  <span className="font-mono text-xs text-success">Deal Team Activation: {activeSeats} / 5 Seats Active</span>
+                </div>
+                <div className="mt-3 h-1.5 rounded-full bg-muted"><div className="h-full rounded-full bg-success transition-all" style={{ width: `${(activeSeats / 5) * 100}%` }} /></div>
+                <div className="mt-4 space-y-2">
+                  <div className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm"><span>You <span className="text-muted-foreground">— {seatInfo.title}</span></span><span className="font-mono text-xs text-muted-foreground">Owner</span></div>
+                  {team.map((t, i) => (
+                    <div key={i} className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm">
+                      <span>{t.name}<span className="text-muted-foreground">, {t.role}</span></span>
+                      <div className="flex items-center gap-2">
+                        <Toggle on={t.on} onChange={(v) => setTeam((ts) => ts.map((x, j) => (j === i ? { ...x, on: v } : x)))} label={t.name} />
+                        {i > 0 && <button aria-label="Remove" onClick={() => setTeam((ts) => ts.filter((_, j) => j !== i))}><X className="h-4 w-4 text-muted-foreground" /></button>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {[
+                    { r: "Managing Director", d: "Read & Audit View — 0 Credits", n: "Elena Kowalski, MD — Software M&A" },
+                    { r: "Vice President", d: "Review & Comment — Shared Pool", n: "Priya Raman, VP — Leveraged Finance" },
+                    { r: "Deal Associate", d: "Full Agent Access — Shared Pool", n: "Daniel Okafor, Associate — TMT" },
+                    { r: "2nd Analyst", d: "Co-Modeler — Shared Pool", n: "Sophie Lin, Analyst — TMT" },
+                  ].map((o) => (
+                    <button key={o.r} disabled={team.length >= 4} onClick={() => { setTeam((ts) => [...ts, { name: o.n.split(",")[0]!, role: o.n.split(", ")[1]!, on: true }]); if (o.r === "Vice President") setShares(2); }}
+                      className="rounded-md border border-dashed border-border p-3 text-left text-xs hover:border-primary hover:bg-primary/5 disabled:opacity-50">
+                      <div className="flex items-center gap-1 font-semibold"><Plus className="h-3 w-3" />Add Seat · {o.r}</div>
+                      <div className="mt-0.5 text-muted-foreground">{o.d}</div>
+                    </button>
+                  ))}
+                </div>
+                <PmNote show={pm}>MD seats are free read/audit views: they cost nothing but put the decision-maker inside the product. Paid seats share one pool, so each invite raises consumption without a new procurement cycle.</PmNote>
+              </div>
+
+              <div className="rounded-lg border border-border bg-card p-5">
+                <div className="font-semibold">Live Network Effect & Excel Sync Preview</div>
+                <div className="mt-4 overflow-hidden rounded-md border border-border font-mono text-xs">
+                  <div className="flex items-center gap-2 border-b border-border bg-primary px-3 py-1.5 text-primary-foreground"><FileSpreadsheet className="h-3.5 w-3.5" />{seatInfo.project.split(" —")[0]!.replace(" ", "_")}_Comps_v1.xlsx</div>
+                  <div className="border-b border-border bg-muted px-3 py-1 text-muted-foreground">fx  =ROGO.CITE("CRWD","EV","10-Q:2026-09:Note9")</div>
+                  <table className="w-full">
+                    <tbody>
+                      {[["", "A", "B", "C"], ["1", "Ticker", "EV ($B)", "EV/NTM Rev"], ...COMPS.slice(0, 4).map((c, i) => [String(i + 2), c.ticker, c.ev.toFixed(1), (c.ev / c.rev).toFixed(1) + "x"])].map((row, i) => (
+                        <tr key={i} className={i === 0 ? "bg-muted text-muted-foreground" : ""}>
+                          {row.map((v, j) => <td key={j} className={`border border-border px-2 py-1 ${j === 0 ? "w-8 bg-muted text-center text-muted-foreground" : ""} ${i === 5 && j === 2 ? "bg-primary/10 ring-1 ring-primary" : ""}`}>{v}{i > 1 && j > 1 && <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-success" />}</td>)}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <div className="border-t border-border bg-card p-3 font-sans">
+                    <div className="text-xs font-medium">Clicked B5 → Rogo citation requires a deal seat</div>
+                    <div className="mt-2 rounded border border-primary/30 bg-primary/5 px-3 py-2 text-xs">1-click SSO: <span className="font-semibold">Join “{seatInfo.project}”</span> — no IT ticket required.</div>
+                  </div>
+                </div>
+                <button disabled={vpOpened} onClick={() => { setVpOpened(true); setAuditClicks((n) => n + 3); setTeam((ts) => ts.map((t, i) => (i === 0 ? { ...t, on: true } : t))); toast.success("Marcus Vance (VP) opened Project_Titan_Comps_v1.xlsx and verified 3 citations — +1 Active Deal Seat"); }}
+                  className="mt-4 w-full rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
+                  {vpOpened ? "VP activated ✓" : "Simulate VP Opening Workbook"}
+                </button>
+                <button onClick={() => setDrawer(true)} className="mt-2 w-full rounded-md border border-border px-4 py-2 text-sm hover:bg-muted">View Pricing & Expansion Triggers</button>
+                <PmNote show={pm}>The .xlsx is the viral vector: it travels by email to people who never saw Rogo, and every =ROGO.CITE() cell is an in-context activation prompt.</PmNote>
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+
+      {drawer && <Drawer credits={credits} usage={usage} overdraft={overdraft} setOverdraft={setOverdraft} topUp={() => { setCredits((c) => c + 100); toast.success("+100 credits added to deal pool"); }}
+        seats={activeSeats} clicks={auditClicks} shares={Math.max(shares, team.some((t) => t.role.includes("Leveraged")) ? 2 : 1)} onClose={() => setDrawer(false)} />}
+    </div>
+  );
+}
+
+function highlight(text: string, h: string) {
+  const i = text.indexOf(h);
+  if (!h || i < 0) return text;
+  return <>{text.slice(0, i)}<mark className="rounded-sm bg-success/20 px-0.5 font-semibold text-foreground">{h}</mark>{text.slice(i + h.length)}</>;
+}
+
+function DataCell({ k, sel, locked, onPick, right, children }: { k: string; sel: string | null; locked: Set<string>; onPick: (k: string) => void; right?: boolean; children: React.ReactNode }) {
+  const on = sel === k;
+  return (
+    <td onClick={() => onPick(k)} className={`relative cursor-pointer px-3 py-2.5 transition-colors ${right ? "text-right font-mono tabular-nums" : ""} ${on ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>
+      {children}
+      {locked.has(k) ? <Lock className={`absolute right-0.5 top-0.5 h-2.5 w-2.5 ${on ? "" : "text-success"}`} /> : <span className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${on ? "bg-primary-foreground" : "bg-success"}`} />}
+    </td>
+  );
+}
+
+function Drawer({ credits, usage, overdraft, setOverdraft, topUp, seats, clicks, shares, onClose }: {
+  credits: number; usage: Record<PlaybookId, number>; overdraft: boolean; setOverdraft: (v: boolean) => void; topUp: () => void; seats: number; clicks: number; shares: number; onClose: () => void;
+}) {
+  const base = { vdr: 0, comps: 8, capex: 0 };
+  const parts = [
+    { l: "High-Compute Multi-Doc VDR Audits", v: base.vdr + usage.vdr, c: "bg-primary", r: "15 cr" },
+    { l: "Trading Comps Strips", v: base.comps + usage.comps, c: "bg-success", r: "8 cr" },
+    { l: "10-K/10-Q Lookups", v: base.capex + usage.capex, c: "bg-warning", r: "1–2 cr" },
+  ];
+  const total = Math.max(POOL, credits + parts.reduce((a, p) => a + p.v, 0));
+  const checks = [
+    { l: "Active Deal Seats", v: `${seats} / ${seats}`, ok: seats >= 3, t: "Threshold: ≥3 seats" },
+    { l: "Citation Audit Clicks", v: `${clicks} clicks`, ok: clicks >= 15, t: "High trust validation" },
+    { l: "Cross-Group Workbook Shares", v: `${shares} group${shares > 1 ? "s" : ""}`, ok: shares >= 2, t: shares >= 2 ? "TMT + Leveraged Finance" : "Needs ≥2 groups" },
+  ];
+  const qualified = checks.every((c) => c.ok);
+  return (
+    <div className="fixed inset-0 z-40 flex justify-end">
+      <div className="absolute inset-0 bg-foreground/30 animate-in fade-in" onClick={onClose} />
+      <div className="relative h-full w-full max-w-lg overflow-y-auto border-l border-border bg-card p-6 shadow-2xl animate-in slide-in-from-right duration-300">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Deal-Team Credit Meter</h2>
+          <button onClick={onClose} aria-label="Close"><X className="h-5 w-5" /></button>
+        </div>
+        <div className="mt-1 font-mono text-sm text-muted-foreground">{credits} / {POOL} credits remaining</div>
+        <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-muted">
+          {parts.map((p) => <div key={p.l} className={`${p.c} transition-all`} style={{ width: `${(p.v / total) * 100}%` }} />)}
+        </div>
+        <ul className="mt-3 space-y-1.5 text-xs">
+          {parts.map((p) => <li key={p.l} className="flex items-center justify-between"><span className="flex items-center gap-2"><span className={`h-2 w-2 rounded-full ${p.c}`} />{p.l}: <span className="font-mono">{p.r}</span></span><span className="font-mono">{p.v} cr used</span></li>)}
+        </ul>
+        <div className="mt-6 rounded-lg border border-border p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="text-sm font-semibold">Never Block a Banker at 1 AM</div>
+            <Toggle on={overdraft} onChange={setOverdraft} label="Auto-Buffer Overdraft" />
+          </div>
+          <div className={`mt-1 font-mono text-xs ${overdraft ? "text-success" : "text-muted-foreground"}`}>{overdraft ? "Auto-Buffer Overdraft Active (+25 Grace Credits)" : "Hard stop at 0 credits"}</div>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">A hard paywall mid-deal — at 1 AM before a bid deadline — destroys trust in the tool that the analyst just staked their model on. Grace credits keep work flowing; the overage is reconciled with a smart post-deal pool top-up.</p>
+          <button onClick={topUp} className="mt-3 w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Simulate 1-Click Deal Pool Top-Up (+100 Credits)</button>
+        </div>
+        <div className="mt-6">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-warning">Growth PM View · Enterprise Land-and-Expand Triggers</div>
+          <div className="mt-3 divide-y divide-border rounded-lg border border-border">
+            {checks.map((c) => (
+              <div key={c.l} className="flex items-center justify-between px-4 py-3 text-sm">
+                <div><div className="font-medium">{c.l}</div><div className="text-xs text-muted-foreground">{c.t}</div></div>
+                <div className="flex items-center gap-2 font-mono text-xs">{c.v}<span className={`flex h-5 w-5 items-center justify-center rounded-full ${c.ok ? "bg-success text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{c.ok ? <Check className="h-3 w-3" /> : "–"}</span></div>
+              </div>
+            ))}
+          </div>
+          <div className={`mt-4 rounded-lg border p-4 text-sm ${qualified ? "border-success/40 bg-success/5" : "border-border bg-muted/50 text-muted-foreground"}`}>
+            {qualified
+              ? <><span className="font-semibold text-success">Enterprise Upgrade Trigger fired. </span><em>Account qualified for Firm-Wide Enterprise Rate Card ($2,400/seat/yr + pooled compute). Ready to route warm expansion brief to Account Executive.</em></>
+              : "Not yet qualified — add deal seats and cross-group shares in Step 3 to trigger the enterprise expansion brief."}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
