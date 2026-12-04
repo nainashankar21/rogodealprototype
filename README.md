@@ -77,11 +77,11 @@ The PM Growth Lens is a product-management view of the Deal Room. It contains:
 
 The return-session flow intentionally distinguishes three different events:
 
-1. **Start a session:** demonstrates a new visit to the existing deal. Starting Session 2 does not count as completed work and does not increase the completed-session metric.
+1. **Start a session:** demonstrates a new visit to the existing deal. A return session can be started whenever the existing deal workspace is open; no new Analyst Lens playbook needs to be completed first. Starting a session does not count as completed work and does not increase the completed-session metric.
 2. **Complete work:** a playbook must finish successfully in that session. One completed playbook is sufficient; the analyst does not need to complete every playbook.
-3. **Return to saved work:** prior deal outputs can be reopened from the Deal Room without rerunning the workflow or deducting credits. A different playbook can then be run as follow-up work.
+3. **Return to saved work:** any prior deal outputs can be reopened from the Deal Room without rerunning the workflow or deducting credits. If the deal has no saved output yet, the user can still start a return session and run the first playbook there.
 
-The **Start return session** control is disabled until at least one playbook has completed in the current session. Once enabled, starting the return session changes the session number but does not increase **Sessions with completed work**. That metric counts distinct local session IDs in which at least one workflow completed. Completing a follow-up workflow in Session 2 moves the count to 2. **Completed workflows** counts successful demo playbook runs; it is not a count of unique sessions or users.
+The **Start return session** control is available whenever the existing deal is open in the PM Growth Lens, even if no playbook has been completed in the current session—or if the deal has no saved output yet. Starting a return session changes the session number but does not increase **Sessions with completed work**. That metric counts distinct local session IDs in which at least one workflow completed. For example, if Session 1 contains completed work and the user starts Session 2 without running anything, the metric remains 1; completing a playbook in Session 2 moves the count to 2. **Completed workflows** counts successful demo playbook runs; it is not a count of unique sessions or users.
 
 These are illustrative in-browser events, not customer retention, cohort analysis, validated customer value, or production telemetry.
 
