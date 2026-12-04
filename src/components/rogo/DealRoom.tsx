@@ -54,6 +54,8 @@ export function DealRoom() {
   const [seat, setSeat] = useState<Seat>("ib");
   const [conn, setConn] = useState({ vdr: true, sec: true, xl: true });
   const [active, setActive] = useState<PlaybookId | null>(null);
+  const [selectedPlaybook, setSelectedPlaybook] = useState<PlaybookId>("comps");
+  const [completedPlaybooks, setCompletedPlaybooks] = useState<Set<PlaybookId>>(new Set());
   const [running, setRunning] = useState<{ id: PlaybookId; i: number } | null>(null);
   const [usage, setUsage] = useState<Record<PlaybookId, number>>({ comps: 0, vdr: 0, capex: 0 });
   const [cell, setCell] = useState<string | null>(null);
@@ -75,7 +77,8 @@ export function DealRoom() {
 
   function run(id: PlaybookId, rerun = false) {
     const pb = PLAYBOOKS.find((p) => p.id === id);
-    if (runInFlight.current || !pb || (active === id && !rerun)) return;
+    if (runInFlight.current || !pb) return;
+    if (completedPlaybooks.has(id) && !rerun) { setSelectedPlaybook(id); setActive(id); setCell(null); return; }
     if (id === "vdr" && !conn.vdr) { toast.error("Demo VDR connector is disabled. Re-enable it to run this mock workflow."); return; }
     if ((id === "comps" || id === "capex") && !conn.sec) { toast.error("Demo filing-research placeholder is disabled. Re-enable it to run this illustrative workflow."); return; }
     const graceNeeded = Math.max(0, pb.credits - remainingCredits);
@@ -89,13 +92,15 @@ export function DealRoom() {
     setRemainingCredits((n) => Math.max(0, n - pb.credits));
     setGraceCreditsUsed((n) => n + graceNeeded);
     setUsage((u) => ({ ...u, [id]: u[id] + pb.credits }));
-    setActive(id);
+    setSelectedPlaybook(id);
     setCell(id === "comps" ? "c:3:mult" : null);
     setRunning({ id, i: 0 });
     runTimers.current = [1, 2, 3].map((i) => setTimeout(() => setRunning({ id, i }), i * 200));
     runTimers.current.push(setTimeout(() => {
       runInFlight.current = false;
       setRunning(null);
+      setActive(id);
+      setCompletedPlaybooks((done) => new Set(done).add(id));
       setCompletedWorkflows((n) => n + 1);
       setWorkflowSessionIds((ids) => [...ids, sessionNumber]);
       toast.success(graceNeeded > 0 ? `${pb.credits} credits used · ${graceNeeded} from grace buffer` : `${pb.credits} credits deducted from project pool`);
@@ -125,13 +130,13 @@ export function DealRoom() {
 
   const go = (s: number) => {
     setStep(s);
-    if (s === 1 && !active) run(seatInfo.playbook);
+    if (s === 1 && !active) setSelectedPlaybook(seatInfo.playbook);
   };
 
   function resetDemo() {
     runTimers.current.forEach(clearTimeout); runTimers.current = []; runInFlight.current = false;
     setStep(0); setPm(false); setRemainingCredits(POOL); setTotalPoolCredits(POOL); setGraceCreditsUsed(0); setPoolDepleted(false);
-    setDrawer(false); setSeat("ib"); setConn({ vdr: true, sec: true, xl: true }); setActive(null); setRunning(null);
+    setDrawer(false); setSeat("ib"); setConn({ vdr: true, sec: true, xl: true }); setActive(null); setSelectedPlaybook("comps"); setCompletedPlaybooks(new Set()); setRunning(null);
     setUsage({ comps: 0, vdr: 0, capex: 0 }); setCell(null); setLocked(new Set()); setAuditClicks(0); setOverdraft(true);
     setTeam([]); setVpOpened(false); setShares(1); setCompletedWorkflows(0); setStakeholderApproved(false); setSessionNumber(1); setWorkflowSessionIds([]);
   }
@@ -188,7 +193,7 @@ export function DealRoom() {
             <p className="mt-1 text-sm text-muted-foreground">Select a role to preview a tailored workflow in a simulated environment. Production data access requires firm approval.</p>
             <div className="mt-6 grid gap-4 md:grid-cols-3">
               {SEATS.map((s) => (
-                <button key={s.id} onClick={() => { setSeat(s.id); setActive(null); setCell(null); setLocked(new Set()); setCompletedWorkflows(0); setStakeholderApproved(false); setSessionNumber(1); setWorkflowSessionIds([]); }} className={`rounded-lg border bg-card p-5 text-left transition-all hover:shadow-md ${seat === s.id ? "border-primary ring-1 ring-primary" : "border-border"}`}>
+                <button key={s.id} onClick={() => { setSeat(s.id); setActive(null); setSelectedPlaybook(s.playbook); setCompletedPlaybooks(new Set()); setCell(null); setLocked(new Set()); setCompletedWorkflows(0); setStakeholderApproved(false); setSessionNumber(1); setWorkflowSessionIds([]); }} className={`rounded-lg border bg-card p-5 text-left transition-all hover:shadow-md ${seat === s.id ? "border-primary ring-1 ring-primary" : "border-border"}`}>
                   <div className="flex items-center justify-between">
                     <span className="font-semibold">{s.title}</span>
                     {seat === s.id && <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-3 w-3" /></span>}
@@ -241,25 +246,27 @@ export function DealRoom() {
             </div>
             <div className="mt-4 grid gap-3 md:grid-cols-2">
               {PLAYBOOKS.slice(0, 2).map((p, i) => (
-                <button key={p.id} onClick={() => run(p.id)} disabled={!!running} className={`flex items-start justify-between gap-4 rounded-lg border bg-card p-4 text-left transition-all hover:shadow-md disabled:opacity-70 ${active === p.id ? "border-primary ring-1 ring-primary" : "border-border"}`}>
+                <button key={p.id} onClick={() => { setSelectedPlaybook(p.id); if (completedPlaybooks.has(p.id)) { setActive(p.id); setCell(null); } }} disabled={!!running} aria-pressed={selectedPlaybook === p.id} className={`flex items-start justify-between gap-4 rounded-lg border bg-card p-4 text-left transition-all hover:shadow-md disabled:opacity-70 ${selectedPlaybook === p.id ? "border-primary ring-1 ring-primary" : "border-border"}`}>
                   <div>
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">AGENT PLAYBOOK {i === 0 ? "A" : "B"}{seatInfo.playbook === p.id && " · Recommended"}</div>
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">AGENT PLAYBOOK {i === 0 ? "A" : "B"}{seatInfo.playbook === p.id && " · Recommended"}{completedPlaybooks.has(p.id) && " · Completed"}</div>
                     <div className="mt-1 text-sm font-medium">{p.label}</div>
+                    <div className="mt-1 text-xs text-muted-foreground">{completedPlaybooks.has(p.id) ? "Previously generated output available" : "Select, then run to generate output"}</div>
                   </div>
                   <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 font-mono text-xs">{p.credits} cr</span>
                 </button>
               ))}
             </div>
-            {active && active !== "capex" && <div className="mt-2 flex justify-end">
-              <Button variant="ghost" size="sm" disabled={!!running} onClick={() => run(active, true)}>
-                <Sparkles className="h-3.5 w-3.5" />Re-run active playbook · {PLAYBOOKS.find((p) => p.id === active)?.credits} cr
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground">{completedPlaybooks.has(selectedPlaybook) ? "Showing the saved illustrative output. Re-running will create a fresh demo execution." : "Selection does not use credits. Credits are deducted only when you run a playbook."}</span>
+              <Button size="sm" disabled={!!running} onClick={() => run(selectedPlaybook, completedPlaybooks.has(selectedPlaybook))}>
+                <Sparkles className="h-3.5 w-3.5" />{completedPlaybooks.has(selectedPlaybook) ? "Re-run with latest data" : "Run selected playbook"} · {PLAYBOOKS.find((p) => p.id === selectedPlaybook)?.credits} cr
               </Button>
-            </div>}
+            </div>
             <div className="mt-3 flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5">
               <Sparkles className="h-4 w-4 shrink-0 text-primary" />
               <input readOnly value={PLAYBOOKS.find((p) => p.id === "capex")?.label ?? ""} className="min-w-0 flex-1 bg-transparent text-sm outline-hidden" aria-label="Custom prompt" />
               <span className="font-mono text-xs text-muted-foreground">2 cr</span>
-              <Button onClick={() => run("capex", active === "capex")} disabled={!!running} size="sm" className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-70">{active === "capex" ? "Re-run" : "Run"}</Button>
+              <Button onClick={() => run("capex", completedPlaybooks.has("capex"))} disabled={!!running} size="sm" className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-70">{completedPlaybooks.has("capex") ? "Re-run with latest data" : "Run"}</Button>
             </div>
             <PmNote show={pm}>Visible per-playbook credit pricing anchors value to deliverables (a comps strip, an audit) rather than tokens — banker-legible units that justify pooled deal-team budgets.</PmNote>
 
