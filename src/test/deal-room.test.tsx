@@ -76,6 +76,8 @@ function addSeat() {
 
 function crossGroup() {
   fireEvent.click(screen.getByRole("button", { name: /Loop in Leveraged Finance Group/ }));
+  expect(screen.getByRole("dialog", { name: "Simulate group access" })).toHaveTextContent("Invite Leveraged Finance to Project Titan");
+  fireEvent.click(screen.getByRole("button", { name: "Simulate group access" }));
 }
 
 function triggerValue(label: string) {
@@ -332,6 +334,21 @@ describe("Deal room prototype rules", () => {
     expect(screen.getAllByText("Commercial expansion").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Not instrumented")).toBeInTheDocument();
     expect(screen.getByText(/not observed customer events/)).toBeInTheDocument();
+  });
+
+  it("adds Leveraged Finance only after explicit simulated confirmation and updates Watchtower", () => {
+    launch();
+    fireEvent.click(screen.getByRole("button", { name: /Loop in Leveraged Finance Group/ }));
+    expect(screen.getByRole("dialog", { name: "Simulate group access" })).toHaveTextContent("Read & Audit View");
+    expect(screen.getByText(/no invitation is sent and no real permissions/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /View Pricing/ }));
+    expect(triggerValue("Cross-Group Workbook Shares")).toHaveTextContent("1 group");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Simulate group access" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Leveraged Finance Group");
+    expect(screen.getByText("Leveraged Finance Group added · Simulated")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /View Pricing/ }));
+    expect(triggerValue("Cross-Group Workbook Shares")).toHaveTextContent("2 groups");
   });
 
   it("does not qualify until senior approval and repeat workflows are present", () => {
