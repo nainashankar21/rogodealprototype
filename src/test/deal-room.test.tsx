@@ -519,42 +519,48 @@ describe("Deal room prototype rules", () => {
     expect(screen.getByRole("table")).toHaveTextContent("2024 First Lien Term Loan");
   });
 
-  it("opens a dedicated Growth Lens with an executive readout, evidence-based stages, and experiment framework", () => {
+  it("shows distinct product rationale for each of the three Deal Room steps", () => {
     launch();
     fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
-    expect(screen.getByRole("region", { name: "PM Growth Lens dashboard" })).toBeInTheDocument();
-    expect(screen.getByText("From analyst value to deal-team adoption")).toBeInTheDocument();
-    expect(screen.getByText("Individual activation")).toBeInTheDocument();
-    expect(screen.getByText("Repeat engagement")).toBeInTheDocument();
-    expect(screen.getByText("Team adoption")).toBeInTheDocument();
-    expect(screen.getByText("Cross-group expansion")).toBeInTheDocument();
-    expect(screen.getAllByText("Commercial expansion").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("Deliverable-based credit visibility")).toBeInTheDocument();
-    expect(screen.getByText("Expansion opportunities")).toBeInTheDocument();
-    expect(screen.getByText("Not instrumented")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "PM Growth Lens" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "1. Connect Sources" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Role-based starting points")).toBeInTheDocument();
+    expect(screen.getByText("Source inspection and review")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "2. Run Demo Playbook" }));
+    expect(screen.getByText("Deliverable-based credit pricing")).toBeInTheDocument();
+    expect(screen.getByText("Saved project outputs")).toBeInTheDocument();
+    expect(screen.queryByText("Role-based starting points")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "3. Team Simulation" }));
+    expect(screen.getByText("Role-based team access")).toBeInTheDocument();
+    expect(screen.getByText("Reusable deal artifacts")).toBeInTheDocument();
+    expect(screen.queryByText("Saved project outputs")).not.toBeInTheDocument();
+    expect(screen.queryByText("Design rationale inferred from this prototype")).not.toBeInTheDocument();
   });
 
-  it("only demonstrates repeat engagement after a completion in a distinct demo session", () => {
+  it("starts a visibly distinct local session and records repeat value only after a workflow completes", () => {
     launch();
     fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
-    expect(screen.getAllByText("Not demonstrated").length).toBeGreaterThanOrEqual(1);
-    fireEvent.click(screen.getByRole("button", { name: /Start next demo session/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Begin session 2/ }));
+    expect(screen.getByRole("status")).toHaveTextContent("Session 2 started");
+    expect(screen.getByText(/Demo session 2/)).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
     fireEvent.click(screen.getByRole("button", { name: /Re-run with latest data/ }));
     finishRun();
     fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
-    expect(screen.getByText("Demo signal across sessions")).toBeInTheDocument();
+    expect(screen.getByText("Sessions with completed work")).toBeInTheDocument();
+    const metric = screen.getByText("Sessions with completed work").parentElement!;
+    expect(metric).toHaveTextContent("2");
   });
 
   it("keeps the Growth Lens experiment explicitly proposed and without fabricated results", () => {
     launch();
     fireEvent.click(screen.getByRole("switch", { name: "PM Growth Lens" }));
-    expect(screen.getByText("Proposed · not running")).toBeInTheDocument();
-    expect(screen.getByText(/No experiment results, uplift, statistical significance/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Control" }));
+    expect(screen.getByText(/Proposal only · not running · no experiment data/)).toBeInTheDocument();
     expect(screen.getByText("Credit balance only")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Variant" }));
-    expect(screen.getByText("Deliverable + per-playbook credit cost")).toBeInTheDocument();
+    expect(screen.getByText(/Credit balance plus per-playbook cost beside the expected deliverable/)).toBeInTheDocument();
   });
 
   it("isolates team, adoption, workflow and credit state by role-specific project and restores prior projects", () => {
