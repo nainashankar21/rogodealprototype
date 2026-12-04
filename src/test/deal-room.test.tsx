@@ -99,6 +99,7 @@ describe("Trading comps data integrity", () => {
 
 describe("Deal room prototype rules", () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.useFakeTimers();
     render(<DealRoom />);
   });
@@ -123,6 +124,33 @@ describe("Deal room prototype rules", () => {
     expect(screen.getByRole("heading", { name: /Watchtower — Project Credit Meter/ })).toBeInTheDocument();
     const capexUsageRow = screen.getAllByRole("listitem").find((item) => item.textContent?.includes("Illustrative filing-research simulation"));
     expect(capexUsageRow).toHaveTextContent(`${capexCost} cr`);
+  });
+
+  it("keeps each playbook output available across runs, persists it by project, and charges only for reruns", () => {
+    fireEvent.click(screen.getByRole("button", { name: /Launch Deal Workspace/ }));
+    const capexCost = PLAYBOOKS.find((p) => p.id === "capex")!.credits;
+    fireEvent.click(screen.getByRole("button", { name: "Run" }));
+    finishRun();
+    expect(pool()).toHaveTextContent(`${100 - capexCost} / 100`);
+    expect(screen.getByRole("heading", { name: "Project Analysis · Current Results" })).toBeInTheDocument();
+    expect(screen.getByText(/Latest result saved/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /AGENT PLAYBOOK A/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Run selected playbook · 25 cr/ }));
+    finishRun();
+    expect(screen.getByRole("table")).toHaveTextContent("CrowdStrike");
+    expect(pool()).toHaveTextContent(`${100 - capexCost - 25} / 100`);
+
+    fireEvent.click(screen.getByRole("button", { name: /Open saved output · No credits/ }));
+    expect(screen.getByRole("table")).toHaveTextContent("FY24 CapEx Input");
+    expect(pool()).toHaveTextContent(`${100 - capexCost - 25} / 100`);
+
+    const capexRow = screen.getByLabelText("Custom prompt").parentElement!;
+    fireEvent.click(within(capexRow).getByRole("button", { name: /Re-run with latest data/ }));
+    finishRun();
+    expect(pool()).toHaveTextContent(`${100 - capexCost - 25 - capexCost} / 100`);
+    expect(screen.getByText(/Run History \(2\)/)).toBeInTheDocument();
+    expect(localStorage.getItem("rogo-demo-results:ib")).toContain('"runNumber":2');
   });
 
   it("uses explicit illustrative credit assumptions for each available playbook", () => {
