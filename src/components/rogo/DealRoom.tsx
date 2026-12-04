@@ -108,6 +108,7 @@ export function DealRoom() {
   const seatInfo = SEATS.find((s) => s.id === seat) ?? SEATS[0];
   const activeSeats = 1 + team.filter((t) => t.on).length;
   const vpActive = team.some((t) => t.role === "Vice President" && t.on);
+  const hasSuccessfulPlaybookRun = completedPlaybooks.size > 0;
 
   useEffect(() => () => runTimers.current.forEach(clearTimeout), []);
 
@@ -463,7 +464,10 @@ export function DealRoom() {
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-5 py-3">
               <span className="text-xs text-muted-foreground">Static CSV preview only; no live workbook, formula sync, or sharing integration is connected. Comps export includes synthetic input labels and illustrative periods.</span>
-              <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => { downloadDemoCsv(active); toast.success("Illustrative CSV downloaded. Values are unverified demo data."); }} disabled={!active}>Download CSV</Button><Button onClick={() => go(2)} className="h-auto whitespace-normal rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Continue to team simulation →</Button></div>
+              <div className="flex flex-col items-end gap-2">
+                <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => { downloadDemoCsv(active); toast.success("Illustrative CSV downloaded. Values are unverified demo data."); }} disabled={!active}>Download CSV</Button><Button onClick={() => go(2)} disabled={!hasSuccessfulPlaybookRun || !!running} className="h-auto whitespace-normal rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Continue to team simulation →</Button></div>
+                {!hasSuccessfulPlaybookRun && <span className="text-xs text-muted-foreground" role="status">Run at least one playbook to generate deal insights before continuing to team simulation.</span>}
+              </div>
             </div>
           </section>
         )}
