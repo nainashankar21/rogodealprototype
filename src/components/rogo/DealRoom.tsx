@@ -12,7 +12,7 @@ const POOL = 100;
 const GRACE_BUFFER = 20;
 const STEPS = ["Connect Sources", "Run Demo Playbook", "Team Simulation"];
 
-type PlaybookRunRecord = { runNumber: number; generatedAt: string; snapshotLabel: string };
+type PlaybookRunRecord = { runNumber: number; generatedAt: string; snapshotLabel: string; sessionNumber?: number };
 type SavedOutputs = Record<PlaybookId, PlaybookRunRecord[]>;
 
 function readSavedOutputs(projectId: Seat): SavedOutputs {
@@ -179,7 +179,7 @@ export function DealRoom() {
       runInFlight.current = false;
       setRunning(null);
       setActive(id);
-      const record: PlaybookRunRecord = { runNumber: (savedOutputs[id]?.length ?? 0) + 1, generatedAt: new Date().toISOString(), snapshotLabel: "Synthetic demo dataset · version 1" };
+      const record: PlaybookRunRecord = { runNumber: (savedOutputs[id]?.length ?? 0) + 1, generatedAt: new Date().toISOString(), snapshotLabel: "Synthetic demo dataset · version 1", sessionNumber };
       const nextOutputs: SavedOutputs = { ...savedOutputs, [id]: [...(savedOutputs[id] ?? []), record] };
       setSavedOutputs(nextOutputs);
       try { localStorage.setItem(`rogo-demo-results:${seat}`, JSON.stringify(nextOutputs)); } catch { /* Results remain available in this project session if storage is unavailable. */ }
@@ -317,7 +317,7 @@ export function DealRoom() {
       </header>
 
       <main className="mx-auto max-w-[1400px] px-6 py-8">
-        {pm ? <GrowthLens activeStepIndex={pmStep} onActiveStepChange={setPmStep} project={seatInfo.project} persona={seatInfo.title} activePlaybook={active} completedWorkflows={completedWorkflows} workflowSessionIds={workflowSessionIds} sessionNumber={sessionNumber} onStartNextSession={() => setSessionNumber((n) => n + 1)} activeSeats={activeSeats} shares={shares} auditClicks={auditClicks} stakeholderApproved={stakeholderApproved} usage={usage} remainingCredits={remainingCredits} totalCredits={totalPoolCredits} /> : <>
+        {pm ? <GrowthLens activeStepIndex={pmStep} onActiveStepChange={setPmStep} project={seatInfo.project} persona={seatInfo.title} activePlaybook={active} completedWorkflows={completedWorkflows} workflowSessionIds={workflowSessionIds} sessionNumber={sessionNumber} savedOutputs={savedOutputs} onStartNextSession={() => { setSessionNumber((n) => n + 1); setActive(null); setSelectedPlaybook(seatInfo.playbook); }} onReturnToDealRoom={() => { setPm(false); setStep(1); setPmStep(1); }} activeSeats={activeSeats} shares={shares} auditClicks={auditClicks} stakeholderApproved={stakeholderApproved} usage={usage} remainingCredits={remainingCredits} totalCredits={totalPoolCredits} /> : <>
         <div role="alert" className="mb-6 rounded-md border border-warning/50 bg-warning/10 px-4 py-3 text-xs leading-relaxed text-foreground"><strong>Illustrative prototype only.</strong> All financial figures, company metrics, contract summaries, credit balances, and user activity are simulated. No source filings, executed agreements, live market data, connected services, billing, access controls, or compliance controls are implemented. Do not rely on outputs for investment, legal, credit, accounting, or client decisions; never enter MNPI or confidential information.</div>
         {step === 0 && (
           <section className="animate-in fade-in duration-300">
