@@ -28,6 +28,18 @@ function PmNote({ show, children }: { show: boolean; children: React.ReactNode }
   );
 }
 
+function downloadDemoCsv(active: PlaybookId | null) {
+  if (!active) return;
+  const rows: (string | number)[][] = active === "comps"
+    ? [["Company","Ticker","EV ($B)","NTM Revenue ($B)","EV / NTM Revenue","NTM EBITDA Margin (%)","YoY Revenue Growth (%)","Rule of 40"], ...COMPS.map((c) => [c.name,c.ticker,c.ev,c.rev,compValue(c,"mult"),c.margin,c.growth,compValue(c,"r40")])]
+    : active === "vdr"
+      ? [["Document","Change of Control","Portability","Debt Basket","Risk"], ...VDR.map((r) => [r.doc,r.coc,r.port,r.basket,r.risk])]
+      : [["Company","FY24 CapEx ($B)","FY25 CapEx ($B)","YoY Change (%)"], ...CAPEX.map((r) => [r.co,r.fy24,r.fy25,((r.fy25/r.fy24-1)*100).toFixed(1)])];
+  const csv = rows.map((row) => row.map((value) => JSON.stringify(String(value))).join(",")).join("\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a"); link.href = url; link.download = "rogo-illustrative-demo-export.csv"; link.click(); URL.revokeObjectURL(url);
+}
+
 export function DealRoom() {
   const [step, setStep] = useState(0);
   const [pm, setPm] = useState(false);
@@ -342,7 +354,7 @@ export function DealRoom() {
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-5 py-3">
               <span className="text-xs text-muted-foreground">Static CSV preview only; no live workbook, formula sync, or sharing integration is connected.</span>
-              <Button onClick={() => go(2)} className="h-auto whitespace-normal rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Continue to team simulation →</Button>
+              <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => { downloadDemoCsv(active); toast.success("Illustrative CSV downloaded. Values are unverified demo data."); }} disabled={!active}>Download CSV</Button><Button onClick={() => go(2)} className="h-auto whitespace-normal rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Continue to team simulation →</Button></div>
             </div>
           </section>
         )}
